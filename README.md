@@ -138,11 +138,6 @@ repository, which states what it implements.
 - [Agent Action Capsule](https://github.com/action-state-group/agent-action-capsule):
   a SCITT payload profile for agent actions that uses the CPB construction
   (site: [agentactioncapsule.org](https://agentactioncapsule.org)).
-- [Certisyn-Inc/certisyn-drafts](https://github.com/Certisyn-Inc/certisyn-drafts):
-  runs its Internet-Draft constructions against the CPB conformance vectors.
-- [Laurent-Lemonnier/dps-scitt-decision-layer](https://github.com/Laurent-Lemonnier/dps-scitt-decision-layer):
-  decision-provenance examples that carry references in the `cpb-refs`
-  header.
 
 To add an entry, open a pull request that links your repository.
 
