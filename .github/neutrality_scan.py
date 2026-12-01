@@ -128,13 +128,14 @@ def _strip_generated_comments(text: str) -> str:
 
 
 def _git_tracked_files(root: Path) -> list[Path] | None:
-    r = subprocess.run(
-        ["git", "ls-files"],
-        cwd=root, capture_output=True, text=True
-    )
+    """Every tracked path, exactly. ``-z`` separates names with NUL and never
+    quotes them: without it, a name holding a non-ASCII character, a newline
+    or a quote comes back quoted, names no file, and would be skipped. Ported
+    from the scitt-cose neutrality scanner."""
+    r = subprocess.run(["git", "ls-files", "-z"], check=False, cwd=root, capture_output=True)
     if r.returncode != 0:
         return None
-    return [root / f for f in r.stdout.splitlines() if f]
+    return [root / os.fsdecode(f) for f in r.stdout.split(b"\0") if f]
 
 
 def _reveal_matches() -> bool:
@@ -402,13 +403,58 @@ def _run_self_tests() -> None:
             else:
                 os.environ["NEUTRALITY_TERMS"] = prior_terms
 
+    # Every tracked name is scanned, however unusual: a non-ASCII character, a
+    # space, a newline or a quote in a name must not hide the file from the
+    # gate. Each name is the only file in its own checkout, so the gate's
+    # verdict there depends on that file alone; it must match the verdict for
+    # a plainly named file. git quotes all but the space without -z.
+    if subprocess.run(["git", "--version"], check=False, capture_output=True).returncode == 0:
+        saved = {k: os.environ.get(k) for k in ("NEUTRALITY_REVEAL", "NEUTRALITY_TERMS")}
+        try:
+            os.environ["NEUTRALITY_TERMS"] = json.dumps({"substring": [secret_term]})
+            os.environ["NEUTRALITY_REVEAL"] = "false"
+            verdicts: dict[str, tuple[int, str]] = {}
+            with tempfile.TemporaryDirectory() as td:
+                for i, name in enumerate(("plain.md", "café.md", "with space.md",
+                                          "a\nb.md", 'q"x.md')):
+                    troot = Path(td) / f"t{i}"
+                    troot.mkdir()
+                    try:
+                        (troot / name).write_text(f"{secret_term}\n", encoding="utf-8")
+                    except OSError:
+                        continue  # the filesystem cannot hold this name
+                    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(troot)]
+                    subprocess.run(git + ["init", "-q"], check=True)
+                    subprocess.run(git + ["add", "-A"], check=True)
+                    subprocess.run(git + ["commit", "-q", "-m", "t"], check=True)
+                    found = scan(troot, pattern3, (), reveal=True)
+                    if found != [f"{name}:1: '{secret_term}'"]:
+                        errors.append(f"tracked-name test failed: {name!r} was not scanned: {found!r}")
+                    buf = io.StringIO()
+                    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                        rc = main([str(troot)])
+                    verdicts[name] = (rc, buf.getvalue())
+            expected = verdicts.get("plain.md")
+            if expected is None or expected[0] != 1:
+                errors.append(f"tracked-name test failed: the plain name did not fail the gate: {expected!r}")
+            for name, verdict in verdicts.items():
+                if verdict != expected:
+                    errors.append(f"tracked-name test failed: the gate verdict for {name!r} is {verdict!r}")
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
     if errors:
         print("NEUTRALITY SELF-TEST FAILURES:")
         for e in errors:
             print(f"  {e}")
         raise SystemExit(1)
 
-    print("neutrality self-test: OK (span-based allow-phrase exemption)")
+    print("neutrality self-test: OK (span-based allow-phrase exemption; "
+          "every tracked name scanned)")
 
 
 def main(argv: list[str] | None = None) -> int:
