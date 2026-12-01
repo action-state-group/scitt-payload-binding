@@ -5,12 +5,12 @@
 SCITT                                                             S. Mih
 Internet-Draft                                  Action State Group, Inc.
 Intended status: Standards Track                              A. Sokolov
-Expires: 29 April 2027                                   Tyche Institute
-                                                         26 October 2026
+Expires: 4 June 2027                                     Tyche Institute
+                                                         1 December 2026
 
 
         Canonicalization Declaration for SCITT Signed Statements
-               draft-mih-sokolov-scitt-payload-binding-06
+               draft-mih-sokolov-scitt-payload-binding-07
 
 Abstract
 
@@ -53,9 +53,9 @@ Note to Readers
 
 
 
-Mih & Sokolov             Expires 29 April 2027                 [Page 1]
+Mih & Sokolov              Expires 4 June 2027                  [Page 1]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    The source of this document and the companion interop record are
@@ -80,7 +80,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 29 April 2027.
+   This Internet-Draft will expire on 4 June 2027.
 
 Copyright Notice
 
@@ -100,8 +100,8 @@ Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   4
      1.1.  Out of Scope  . . . . . . . . . . . . . . . . . . . . . .   5
-   2.  Changes from -05  . . . . . . . . . . . . . . . . . . . . . .   6
-   3.  Changes from -04  . . . . . . . . . . . . . . . . . . . . . .   8
+   2.  Changes from -06  . . . . . . . . . . . . . . . . . . . . . .   6
+   3.  Changes from -05  . . . . . . . . . . . . . . . . . . . . . .   6
    4.  Conventions and Definitions . . . . . . . . . . . . . . . . .   8
    5.  Canonicalization Algorithm Registrations  . . . . . . . . . .  11
      5.1.  Algorithm jcs . . . . . . . . . . . . . . . . . . . . . .  12
@@ -109,9 +109,9 @@ Table of Contents
 
 
 
-Mih & Sokolov             Expires 29 April 2027                 [Page 2]
+Mih & Sokolov              Expires 4 June 2027                  [Page 2]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
      5.3.  Algorithm cde-n (Withdrawn) . . . . . . . . . . . . . . .  15
@@ -159,16 +159,18 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
      C.2.  Field Table — IETF 126 Participants . . . . . . . . . . .  47
      C.3.  Agreed and Scheduled  . . . . . . . . . . . . . . . . . .  49
    Appendix D.  Profile-Owned Payload Carriage Example . . . . . . .  49
-   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  50
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  51
+   Appendix E.  Declaring the Digest of a Packaged Record
+           (Example) . . . . . . . . . . . . . . . . . . . . . . . .  50
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  51
 
 
 
-
-Mih & Sokolov             Expires 29 April 2027                 [Page 3]
+Mih & Sokolov              Expires 4 June 2027                  [Page 3]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
+
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  52
 
 1.  Introduction
 
@@ -216,16 +218,16 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
    declaration: a payload class declares exactly one registered
    identifier, and a typed digest reference, which CPB can carry in the
    protected header (Section 9.3), selects a declared digest context
+
+
+
+Mih & Sokolov              Expires 4 June 2027                  [Page 4]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
    that names one for the artifact it cites (Section 9.1).  Third,
    verifier rules under which the declared construction is used and
-
-
-
-Mih & Sokolov             Expires 29 April 2027                 [Page 4]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
-
    never inferred, whether from the shape of a payload or from a header
    parameter that identifies only a hash function (Section 7.2).  The
    same rule, declare rather than infer, governs the other choices a
@@ -270,17 +272,19 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       set, and representation apply, not a structure for the payload to
       take.
 
+
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                  [Page 5]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
    *  Payload semantics — what fields a payload contains, what their
       values mean, or what verdicts or decisions are carried.  Those
       belong to payload profiles that use CPB as their binding layer.
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                 [Page 5]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
 
    *  Artifact types and their digest contexts — which named categories
       of structured content exist, what fields and exclusion sets each
@@ -299,7 +303,21 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
    *  Transports — how registration requests or retrieval queries travel
       between producers, Transparency Services, or verifiers.
 
-2.  Changes from -05
+2.  Changes from -06
+
+   This revision makes no normative change.  No requirement is added,
+   removed, or changed in force, no registry entry changes, and the
+   vectors at the locations in Section 15.1.1 are unchanged.
+
+   *  Appendix E is new and informative.  For a record format that keeps
+      its signed octets in a named entry of a ZIP archive, it shows
+      which registered algorithm the package digest selects, which byte-
+      boundary selector names those octets, and why no exclusion set
+      applies.  An implementer who built a verifier for that format from
+      its documentation and this document had to guess all three.
+      Section 6 now points to the example.
+
+3.  Changes from -05
 
    This revision makes three normative changes and one clarification.
    The wire format and the registry entries do not change, and the
@@ -312,6 +330,14 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       for the reference, the cause is unimplemented, whether or not the
       cited artifact can be obtained.  A retry with the same verifier
       and profile configuration can resolve only unavailable.  Reporting
+
+
+
+Mih & Sokolov              Expires 4 June 2027                  [Page 6]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
       the cause is now recommended, and a profile can define a distinct
       disposition for one or more causes; its Unresolved disposition
       applies to every other cause and to an Unresolved reference whose
@@ -328,15 +354,6 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       mapping of such a pre-image, and the Derived Identifier definition
       now includes the value that a profile-defined transformation
       produces (#5).
-
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                 [Page 6]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
 
    *  A reference whose cited artifact is obtained but is not input that
       the selected context's construction accepts is now Failed: for
@@ -369,6 +386,14 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       selector, the exclusion set, any assembly of the pre-image, any
       domain separation, and the encoding of the pre-image among the
       parameters that each digest context states, Section 5.3 words its
+
+
+
+Mih & Sokolov              Expires 4 June 2027                  [Page 7]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
       Failed outcome in terms of the algorithm that the selected context
       names, and Section 15.1 now states that a registration does not
       pin a field set, an exclusion set, or the assembly of a pre-image.
@@ -386,14 +411,6 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       [I-D.schrock-ep-authorization-receipts],
       [I-D.le-scitt-derived-subjects], and
       [I-D.le-comparing-derived-identifiers] now cite their current
-
-
-
-Mih & Sokolov             Expires 29 April 2027                 [Page 7]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
-
       revisions.  Section 16 follows the renumbered sections of
       [I-D.hillier-scitt-arp] and the revised scope of
       [I-D.le-scitt-derived-subjects], and states the guarantee of
@@ -401,36 +418,7 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       The example in Appendix D names the capsule profile's current
       revision.
 
-3.  Changes from -04
-
-   This revision changes framing, placement, and wording only.  It makes
-   no normative change: no requirement is added, removed, or changed in
-   force, no registry entry changes, and the vectors at the locations in
-   Section 15.1.1 are unchanged.  It reframes the document around what
-   it defines, a declaration of the construction behind a digest, rather
-   than the payload that digest covers:
-
-   *  The title is now "Canonicalization Declaration for SCITT Signed
-      Statements".  CPB remains the working short name.
-
-   *  Section 5 is retitled "Canonicalization Algorithm Registrations".
-      The active entries, jcs and as-transmitted, are restated as
-      registrations (identifier, normative reference, digest context,
-      declaration rule) rather than as procedures.  The withdrawn
-      entries are unchanged.
-
-   *  Section 1.1 names payload formats, payload serialization, and
-      payload structure, not only payload semantics.
-
-   *  Section 1 opens on how a Signed Statement declares which
-      derivation produced a digest it carries, adds the software supply
-      chain as a motivating setting, and presents the agent action
-      capsule as one profile that uses CPB.
-
-   *  Throughout, the text says that CPB names a canonicalization rather
-      than supplying one.
-
-   The editorial changes that produced -04 from -03 are recorded in -04.
+   The changes that produced -05 from -04 are recorded in -05 and -06.
 
 4.  Conventions and Definitions
 
@@ -441,15 +429,6 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
    capitals, as shown here.
 
    Payload Class:  A named category of structured content that has
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                 [Page 8]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
-
       declared a canonicalization algorithm (from the registry in
       Section 15.1) and an exclusion set of fields that are omitted from
       the canonical form before the derived identifier is computed.  A
@@ -458,6 +437,19 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       artifact types.
 
    Derived Identifier:  The content-address of a payload: the output of
+
+
+
+
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                  [Page 8]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
       CANONICAL-DIGEST(A, v), where v is the payload value with its
       profile-declared exclusion set removed or, where the payload
       profile defines a transformation (Section 6), the value that
@@ -498,14 +490,6 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       by this document declares SHA-256 and 64-character lowercase
       hexadecimal; an entry registered by a later document MAY declare
       another digest function or encoding, and a verifier MUST read both
-
-
-
-Mih & Sokolov             Expires 29 April 2027                 [Page 9]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
-
       from the entry rather than assuming them.  A(v) is the octet
       string produced by the algorithm applied to v.  Normalization and
       encoding are part of A's definition and are registered per
@@ -514,6 +498,14 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       context that names A declares them (Section 6, Section 9.1).
 
    Signed Statement:  A COSE_Sign1 object [RFC9052] that carries a
+
+
+
+Mih & Sokolov              Expires 4 June 2027                  [Page 9]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
       payload, a protected header, and an optional unprotected header;
       defined in [RFC9943].
 
@@ -554,14 +546,6 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       Unresolved reference is not evidence of a content binding,
       whatever its cause.
 
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 10]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
-
    Failed:  A typed-reference processing state.  The reference is well-
       formed and exactly one authorized digest context is selected, but
       the reference's digest_alg or representation conflicts with that
@@ -569,6 +553,14 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
       names is permanently undefined or prohibited, the obtained
       artifact is not input that the selected context's construction
       accepts, or a recomputed digest differs from the supplied value.
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 10]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
 
    Verified:  A typed-reference processing state.  The verifier selected
       exactly one authorized digest context that is valid for the
@@ -613,9 +605,17 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 11]
+
+
+
+
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 11]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
      +================+================================+=============+
@@ -669,9 +669,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 12]
+Mih & Sokolov              Expires 4 June 2027                 [Page 12]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
       IEEE 754 double-precision values.  Two conforming implementations
@@ -725,9 +725,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 13]
+Mih & Sokolov              Expires 4 June 2027                 [Page 13]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    1.  Before converting the input JSON text to a data model, reject a
@@ -781,9 +781,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 14]
+Mih & Sokolov              Expires 4 June 2027                 [Page 14]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    construction described above, and a party citing that historical
@@ -837,9 +837,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 15]
+Mih & Sokolov              Expires 4 June 2027                 [Page 15]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
 5.4.  Algorithm as-transmitted
@@ -893,9 +893,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 16]
+Mih & Sokolov              Expires 4 June 2027                 [Page 16]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
       strength of an uncited description such as "the payload bytes."
@@ -926,7 +926,10 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
    help compute) or that reference other records in a chain (to keep the
    content-address stable regardless of what later chains to this
    record).  The exclusion set is normative for the payload class; a
-   verifier MUST apply the same exclusion set as the producer.
+   verifier MUST apply the same exclusion set as the producer.  The
+   example in Appendix E works through these declarations for a packaged
+   record whose digest selects as-transmitted and so has no exclusion
+   set.
 
    A producer MAY carry the derived identifier as a field in the
    payload.  A verifier MUST recompute the identifier from the payload
@@ -942,18 +945,19 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
    applicable profile declaration, the producer and verifier MUST use
    the untransformed payload and exclusion procedure defined above.
 
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 17]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
    Assembling the pre-image from selected source fields, rather than
    taking the payload minus its exclusion set, is such a transformation:
    the selected field set alone does not determine the pre-image.  A
    pre-image member is a member of the structured value supplied to A,
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 17]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
-
    before canonicalization.  In this document, an assembled pre-image
    and the assembly of a pre-image refer to that structured value, not
    to the octet string that A produces from it.  The profile's
@@ -1001,13 +1005,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 18]
+Mih & Sokolov              Expires 4 June 2027                 [Page 18]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
 7.  Envelope Conventions
@@ -1061,9 +1061,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 19]
+Mih & Sokolov              Expires 4 June 2027                 [Page 19]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    The profile's derived-identifier exclusion set MUST NOT be applied to
@@ -1117,9 +1117,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 20]
+Mih & Sokolov              Expires 4 June 2027                 [Page 20]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    A verifier MUST NOT report receipt-backed status without having
@@ -1173,9 +1173,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 21]
+Mih & Sokolov              Expires 4 June 2027                 [Page 21]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    This section defines a typed digest reference as an abstract
@@ -1229,9 +1229,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 22]
+Mih & Sokolov              Expires 4 June 2027                 [Page 22]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    +============+================+=============+======================+
@@ -1285,9 +1285,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 23]
+Mih & Sokolov              Expires 4 June 2027                 [Page 23]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    These are the only members of the CPB information model.  A payload
@@ -1341,9 +1341,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 24]
+Mih & Sokolov              Expires 4 June 2027                 [Page 24]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    *  A profile or deployment configuration containing duplicate (type,
@@ -1397,9 +1397,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 25]
+Mih & Sokolov              Expires 4 June 2027                 [Page 25]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    The two values actually being compared must share an established
@@ -1453,9 +1453,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 26]
+Mih & Sokolov              Expires 4 June 2027                 [Page 26]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    cpb-refs = [1*64 typed-digest-reference]
@@ -1509,9 +1509,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 27]
+Mih & Sokolov              Expires 4 June 2027                 [Page 27]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    CBOR map keys MUST be unique as required by this protocol's
@@ -1565,9 +1565,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 28]
+Mih & Sokolov              Expires 4 June 2027                 [Page 28]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    raw digest of the complete statement content is supplied instead, and
@@ -1621,9 +1621,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 29]
+Mih & Sokolov              Expires 4 June 2027                 [Page 29]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    parameter is advisory only: it can help log tooling locate a record's
@@ -1677,9 +1677,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 30]
+Mih & Sokolov              Expires 4 June 2027                 [Page 30]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    value.  Bare digests of low-entropy fields are not confidential.
@@ -1733,9 +1733,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 31]
+Mih & Sokolov              Expires 4 June 2027                 [Page 31]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
 13.5.  Tamper Evidence and Runtime Honesty
@@ -1789,9 +1789,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 32]
+Mih & Sokolov              Expires 4 June 2027                 [Page 32]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    A producer SHOULD omit cpb-refs or use a profile-defined confidential
@@ -1845,9 +1845,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 33]
+Mih & Sokolov              Expires 4 June 2027                 [Page 33]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    Each entry pins the pre-image construction it names, its hash
@@ -1901,9 +1901,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 34]
+Mih & Sokolov              Expires 4 June 2027                 [Page 34]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    The Designated Expert MUST verify that each required field is
@@ -1957,9 +1957,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 35]
+Mih & Sokolov              Expires 4 June 2027                 [Page 35]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    A payload class or typed digest reference naming cde-n MUST NOT be
@@ -2013,9 +2013,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 36]
+Mih & Sokolov              Expires 4 June 2027                 [Page 36]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
 16.  Related Work
@@ -2069,9 +2069,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 37]
+Mih & Sokolov              Expires 4 June 2027                 [Page 37]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    [RFC6920] defines hash-based ni and nih names, URI/URL
@@ -2125,9 +2125,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 38]
+Mih & Sokolov              Expires 4 June 2027                 [Page 38]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    [RFC8610]  Birkholz, H., Vigano, C., and C. Bormann, "Concise Data
@@ -2169,22 +2169,29 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 17.2.  Informative References
 
+   [AEP-FORMAT]
+              Tyche Institute, "Implemented .aep package format", eatf-
+              verifier docs/aep-format.md, commit 402defd2aa5f, 15
+              November 2026, <https://github.com/tyche-institute/eatf-
+              verifier/blob/402defd2aa5f3784104eed935767639af2675206/
+              docs/aep-format.md>.
+
+
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 39]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
    [I-D.birkholz-verifiable-agent-conversations]
               Birkholz, H., Heldt, T., and O. Steele, "Verifiable Agent
               Conversation Records", Work in Progress, Internet-Draft,
               draft-birkholz-verifiable-agent-conversations-01, 31
               August 2026, <https://datatracker.ietf.org/doc/html/draft-
               birkholz-verifiable-agent-conversations-01>.
-
-
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 39]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
 
    [I-D.hillier-scitt-arp]
               Hillier, J., "Attestation Reconciliation Protocol", Work
@@ -2222,6 +2229,19 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
               <https://datatracker.ietf.org/doc/html/draft-lee-orprg-
               permit-receipts-00>.
 
+
+
+
+
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 40]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
    [I-D.mih-sato-agent-accountability-composition]
               Mih, S., Sato, T., Schrock, I., Bu, S., and A. Sokolov,
               "Agent Accountability: Composition and Conformance", Work
@@ -2229,18 +2249,6 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
               accountability-composition-01, 16 August 2026,
               <https://datatracker.ietf.org/doc/html/draft-mih-sato-
               agent-accountability-composition-01>.
-
-
-
-
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 40]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
 
    [I-D.mih-scitt-agent-action-capsule]
               Mih, S., "An Agent Action Capsule Profile for SCITT", Work
@@ -2281,6 +2289,15 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
               Record Syntax (ERS)", RFC 4998, DOI 10.17487/RFC4998,
               August 2007, <https://www.rfc-editor.org/rfc/rfc4998>.
 
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 41]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
    [RFC6920]  Farrell, S., Kutscher, D., Dannewitz, C., Ohlman, B.,
               Keranen, A., and P. Hallam-Baker, "Naming Things with
               Hashes", RFC 6920, DOI 10.17487/RFC6920, April 2013,
@@ -2289,14 +2306,6 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
    [RFC7515]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web
               Signature (JWS)", RFC 7515, DOI 10.17487/RFC7515, May
               2015, <https://www.rfc-editor.org/rfc/rfc7515>.
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 41]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
 
    [RFC9162]  Laurie, B., Messeri, E., and R. Stradling, "Certificate
               Transparency Version 2.0", RFC 9162, DOI 10.17487/RFC9162,
@@ -2338,6 +2347,13 @@ Appendix A.  Synthetic Registration Walkthrough
      "celsius": "21.3"
    }
 
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 42]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
    *Step 3 — Compute the derived identifier:*
 
    Apply JCS [RFC8785] to produce the canonical octet string.  Compute
@@ -2345,14 +2361,6 @@ Appendix A.  Synthetic Registration Walkthrough
    value to be placed back into the payload for transport.
 
    *Step 4 — Construct the Signed Statement:*
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 42]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
 
    Use Full-Content Mode (Section 7.1): wrap the complete payload,
    including the now-populated record_id, in an RFC 9943 Signed
@@ -2393,22 +2401,19 @@ Appendix B.  Synthetic Two-Slot Composition
    This appendix illustrates Section 9 using two cooperating payload
    classes.  No domain vocabulary is used.
 
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 43]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
    *Scenario:* a decision-record payload class cites an authorization-
    doc using a typed digest reference.
 
    *Authorization doc* (payload class authorization-doc; algorithm jcs):
-
-
-
-
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 43]
-
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
-
 
    {
      "doc_id": "...",
@@ -2456,14 +2461,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-
-
-
-
-
-Mih & Sokolov             Expires 29 April 2027                [Page 44]
+Mih & Sokolov              Expires 4 June 2027                 [Page 44]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
 Appendix C.  Field-Verified Instances
@@ -2517,9 +2517,9 @@ C.1.1.  Glyphzero Byte-Agreement — Algorithm Determinism
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 45]
+Mih & Sokolov              Expires 4 June 2027                 [Page 45]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
 C.1.2.  GAR Session Block — Leaf Construction Rule
@@ -2573,9 +2573,9 @@ C.1.3.  A2A Boundary Seal — Derived Identifier as Protocol Gate
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 46]
+Mih & Sokolov              Expires 4 June 2027                 [Page 46]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
 C.2.  Field Table — IETF 126 Participants
@@ -2629,9 +2629,9 @@ C.2.  Field Table — IETF 126 Participants
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 47]
+Mih & Sokolov              Expires 4 June 2027                 [Page 47]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    +===========+=============+=================+======================+
@@ -2685,9 +2685,9 @@ Internet-Draft     SCITT Canonicalization Declaration       October 2026
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 48]
+Mih & Sokolov              Expires 4 June 2027                 [Page 48]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    interop-vectors/composition, with a SHA256SUMS manifest fixing the
@@ -2741,9 +2741,65 @@ Appendix D.  Profile-Owned Payload Carriage Example
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 49]
+Mih & Sokolov              Expires 4 June 2027                 [Page 49]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
+
+
+Appendix E.  Declaring the Digest of a Packaged Record (Example)
+
+   This appendix is informative.  It applies Section 5.4 and Section 6
+   to a record format that this document does not define: the AEP Record
+   of [I-D.sokolov-rats-aep-composition], a ZIP archive whose entries
+   are described in [AEP-FORMAT].  That description is implementation
+   documentation, not a specification.  A profile that adopts the format
+   makes the declarations below itself; this appendix does not make them
+   for it.
+
+   The archive's hash.sha256 entry holds the SHA-256 of the octets of
+   its canonical.bin entry, and signature.sig holds a signature over the
+   same octets ([AEP-FORMAT], verification steps 4 and 6).  The record
+   format fixes those octets, and the signature is what makes them
+   authoritative.  A digest context for this value therefore selects as-
+   transmitted, not jcs.  Its byte-boundary selector cites [AEP-FORMAT]
+   and names the canonical.bin entry.  A profile that cannot cite the
+   record format as the specification of those octets cannot select as-
+   transmitted (Section 5.4).
+
+   The value is not the jcs digest of any member.  The octets of
+   canonical.bin are those of response.txt, one LF octet, and the
+   [RFC8785] output for the parsed metadata.json object.  That JCS step
+   is how the record format builds the signed octets, and a verifier
+   checks it as a separate step ([AEP-FORMAT], verification step 3).
+   The digest context performs no canonicalization of its own.
+
+   Algorithm as-transmitted fixes the representation as 64-character
+   lowercase hex.  [AEP-FORMAT] lets a writer end hash.sha256 with one
+   LF and lets its verifiers ignore surrounding whitespace and letter
+   case.  Under Section 6.1, that tolerance is a conversion: a profile
+   that keeps it defines it, and otherwise a verifier does not apply it.
+
+   Nothing is excluded: as-transmitted has no exclusion set
+   (Section 5.4), and the package digest covers all of canonical.bin,
+   including every member of the metadata object.  The hash.sha256 entry
+   is separate, outside the digested octets, so the digest does not
+   cover itself.  The declaration belongs in the profile's specification
+   (Section 6); no archive entry carries it.  If a profile uses the
+   package digest as the record's derived identifier, and the metadata
+   object holds a member that the profile treats as self-referential or
+   as a link to another record, as-transmitted cannot exclude that
+   member; the profile then selects an algorithm whose digest context
+   declares the exclusion.
+
+
+
+
+
+
+
+Mih & Sokolov              Expires 4 June 2027                 [Page 50]
+
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
 Acknowledgments
@@ -2797,9 +2853,9 @@ Acknowledgments
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 50]
+Mih & Sokolov              Expires 4 June 2027                 [Page 51]
 
-Internet-Draft     SCITT Canonicalization Declaration       October 2026
+Internet-Draft     SCITT Canonicalization Declaration      December 2026
 
 
    *  Imran Siddique (Opaque Systems) — the plain-JCS subject-binding
@@ -2853,4 +2909,4 @@ Authors' Addresses
 
 
 
-Mih & Sokolov             Expires 29 April 2027                [Page 51]
+Mih & Sokolov              Expires 4 June 2027                 [Page 52]

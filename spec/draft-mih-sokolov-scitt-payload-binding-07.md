@@ -98,6 +98,14 @@ informative:
       - ins: A. Sokolov
         name: Anton Sokolov
         organization: Tyche Institute
+  AEP-FORMAT:
+    title: "Implemented .aep package format"
+    target: https://github.com/tyche-institute/eatf-verifier/blob/402defd2aa5f3784104eed935767639af2675206/docs/aep-format.md
+    author:
+      - org: Tyche Institute
+    date: 2026-11-15
+    seriesinfo:
+      "eatf-verifier": "docs/aep-format.md, commit 402defd2aa5f"
   I-D.schrock-ep-authorization-receipts:
     title: "Authorization Receipts for High-Risk Agent Actions"
     date: 2026-09-11
@@ -308,6 +316,19 @@ This document does not define:
 * Transports — how registration requests or retrieval queries travel between
   producers, Transparency Services, or verifiers.
 
+# Changes from -06 {#changes-06}
+
+This revision makes no normative change. No requirement is added, removed,
+or changed in force, no registry entry changes, and the vectors at the
+locations in {{test-vector-locations}} are unchanged.
+
+* {{appendix-e}} is new and informative. For a record format that keeps its
+  signed octets in a named entry of a ZIP archive, it shows which registered
+  algorithm the package digest selects, which byte-boundary selector names
+  those octets, and why no exclusion set applies. An implementer who built a
+  verifier for that format from its documentation and this document had to
+  guess all three. {{derived-id}} now points to the example.
+
 # Changes from -05 {#changes-05}
 
 This revision makes three normative changes and one clarification.
@@ -387,31 +408,7 @@ the locations in {{test-vector-locations}} are unchanged.
   {{I-D.schrock-ep-authorization-receipts}} in that draft's words. The
   example in {{appendix-d}} names the capsule profile's current revision.
 
-# Changes from -04 {#changes-04}
-
-This revision changes framing, placement, and wording only. It makes no
-normative change: no requirement is added, removed, or changed in force, no
-registry entry changes, and the vectors at the locations in
-{{test-vector-locations}} are unchanged. It reframes the document around what
-it defines, a declaration of the construction behind a digest, rather than
-the payload that digest covers:
-
-* The title is now "Canonicalization Declaration for SCITT Signed
-  Statements". CPB remains the working short name.
-* {{algorithms}} is retitled "Canonicalization Algorithm Registrations". The
-  active entries, `jcs` and `as-transmitted`, are restated as registrations
-  (identifier, normative reference, digest context, declaration rule) rather
-  than as procedures. The withdrawn entries are unchanged.
-* {{outofscope}} names payload formats, payload serialization, and payload
-  structure, not only payload semantics.
-* {{intro}} opens on how a Signed Statement declares which derivation
-  produced a digest it carries, adds the software supply chain as a
-  motivating setting, and presents the agent action capsule as one profile
-  that uses CPB.
-* Throughout, the text says that CPB names a canonicalization rather than
-  supplying one.
-
-The editorial changes that produced -04 from -03 are recorded in -04.
+The changes that produced -05 from -04 are recorded in -05 and -06.
 
 # Conventions and Definitions {#conventions}
 
@@ -809,6 +806,9 @@ Fields excluded are those that either contain the derived identifier itself
 other records in a chain (to keep the content-address stable regardless of
 what later chains to this record). The exclusion set is normative for the
 payload class; a verifier MUST apply the same exclusion set as the producer.
+The example in {{appendix-e}} works through these declarations for a
+packaged record whose digest selects `as-transmitted` and so has no exclusion
+set.
 
 A producer MAY carry the derived identifier as a field in the payload.
 A verifier MUST recompute the identifier from the payload bytes and the
@@ -1860,6 +1860,50 @@ profile that applies CPB verification also identifies by stable normative
 reference the artifact-type and digest-context declarations it accepts, as
 required by {{comparability}}, and does not include `cpb-refs` in the same
 Signed Statement.
+
+# Declaring the Digest of a Packaged Record (Example) {#appendix-e}
+
+This appendix is informative. It applies {{algo-as-transmitted}} and
+{{derived-id}} to a record format that this document does not define: the
+AEP Record of {{I-D.sokolov-rats-aep-composition}}, a ZIP archive whose
+entries are described in {{AEP-FORMAT}}. That description is implementation
+documentation, not a specification. A profile that adopts the format makes
+the declarations below itself; this appendix does not make them for it.
+
+The archive's `hash.sha256` entry holds the SHA-256 of the octets of its
+`canonical.bin` entry, and `signature.sig` holds a signature over the same
+octets ({{AEP-FORMAT}}, verification steps 4 and 6). The record format fixes
+those octets, and the signature is what makes them authoritative. A digest
+context for this value therefore selects `as-transmitted`, not `jcs`. Its
+byte-boundary selector cites {{AEP-FORMAT}} and names the `canonical.bin`
+entry. A profile that cannot cite the record format as the specification of
+those octets cannot select `as-transmitted` ({{algo-as-transmitted}}).
+
+The value is not the `jcs` digest of any member. The octets of
+`canonical.bin` are those of `response.txt`, one LF octet, and the
+{{RFC8785}} output for the parsed `metadata.json` object. That JCS step is
+how the record format builds the signed octets, and a verifier checks it as
+a separate step ({{AEP-FORMAT}}, verification step 3). The digest context
+performs no canonicalization of its own.
+
+Algorithm `as-transmitted` fixes the representation as 64-character
+lowercase hex.
+{{AEP-FORMAT}} lets a writer end `hash.sha256` with one LF and lets its
+verifiers ignore surrounding whitespace and letter case. Under
+{{representation}}, that tolerance is a conversion: a profile that keeps it
+defines it, and otherwise a verifier does not apply it.
+
+Nothing is excluded: `as-transmitted` has no exclusion set
+({{algo-as-transmitted}}), and the package digest covers all of
+`canonical.bin`, including every member of the metadata object. The
+`hash.sha256` entry is separate, outside the digested octets, so the digest
+does not cover itself. The declaration belongs in the profile's
+specification ({{derived-id}}); no archive entry carries it. If a profile
+uses the package digest as the record's derived identifier, and the metadata
+object holds a member that the profile treats as self-referential or as a
+link to another record, `as-transmitted` cannot exclude that member; the
+profile then selects an algorithm whose digest context declares the
+exclusion.
 
 # Acknowledgments {#acknowledgments}
 {:numbered="false"}
