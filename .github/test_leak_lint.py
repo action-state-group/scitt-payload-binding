@@ -317,3 +317,21 @@ def test_generated_artifact_suffixes_are_scanned(tmp_path):
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+# ---- every tracked name is scanned -----------------------------------------------------------
+
+# git quotes a tracked name holding a non-ASCII character, a newline or a double quote unless
+# `ls-files -z` is used; the quoted string names no file, so the lint skipped it silently. The
+# space name is unquoted either way and guards the NUL split itself.
+@pytest.mark.parametrize("name", ["plain.md", "café.md", "with space.md", "a\nb.md", 'q"x.md'])
+def test_unusual_tracked_names_are_scanned(tmp_path, name):
+    repo = _init_repo(tmp_path)
+    try:
+        _write(repo, name, "See [totally-fake-internal-task-id] for context.\n")
+    except OSError:
+        pytest.skip("the filesystem cannot hold this name")
+    _commit_all(repo)
+    result = _run(repo)
+    assert result.returncode == 1, result.stdout
+    assert f"{name}:1:bracketed-id:" in result.stdout
