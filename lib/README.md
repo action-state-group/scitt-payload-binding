@@ -1,7 +1,9 @@
 # CPB Reference Library
 
-Python reference library for **Canonical Payload Binding**
-(`draft-mih-sokolov-scitt-payload-binding-03`).
+Python library for **CPB**, the construction in
+`draft-mih-sokolov-scitt-payload-binding` (current posted revision -06,
+"Canonicalization Declaration for SCITT Signed Statements"). The library was
+written against -03, and the section numbers in the table below are -03's.
 
 Live construction uses RFC 8785 `jcs`. The older `jcs-n` algorithm was withdrawn
 on 2026-08-18: its byte construction remains for historical records, but it

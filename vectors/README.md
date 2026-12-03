@@ -1,6 +1,7 @@
 # CPB Conformance Vector Suite
 
-Conformance vectors for **draft-mih-sokolov-scitt-payload-binding-03**.
+Conformance vectors for **draft-mih-sokolov-scitt-payload-binding**, first
+written for -03 (current posted revision: -06).
 Historical `jcs-n` vectors retain their `-00` lineage. Implementors of the
 Canonical Payload Binding (CPB) construction MUST pass all cases not marked
 `must_fail: true` and MUST reject all cases marked `must_fail: true`.
@@ -277,7 +278,7 @@ rule.
 | typed-ref-fail-05 | MUST-FAIL | digest_alg inconsistent with the registered context (-01 §7.1) — SHA-512, MD5, an unregistered name, and the empty string, each carrying the otherwise-correct digest |
 | typed-ref-fail-07 | MUST-FAIL, Unresolved (cause: `context`) | `cpb-refs` header carriage, purpose absent on a multi-context type — the verifier cannot select exactly one digest context |
 | typed-ref-cpb01-01 | HISTORICAL EVALUATION PASS | ARP byte-agreement baseline (-01 §7, §7.1) — folded from Joel Hillier's `arp-typed-ref-cpb01-v0.1.json` (`88153dd1…673d`), vector 1 of 5; no authenticated vintage claim |
-| typed-ref-cpb01-02 | MUST-FAIL | digest_alg inconsistent with the registered context (-01 §7.1) — ARP's independent exercise of the same gap as typed-ref-fail-05; folded byte-for-byte from the same source, vector 2 of 5. Vectors 3 (specification question, withdrawn per PM ruling), 4 (not applicable — this library constructs no log leaf) and 5 (ARP/CAID-side, not a CPB finding) were not folded |
+| typed-ref-cpb01-02 | MUST-FAIL | digest_alg inconsistent with the registered context (-01 §7.1) — ARP's independent exercise of the same gap as typed-ref-fail-05; folded byte-for-byte from the same source, vector 2 of 5. Vectors 3 (specification question, withdrawn), 4 (not applicable — this library constructs no log leaf) and 5 (ARP/CAID-side, not a CPB finding) were not folded |
 
 ### Unresolved cause taxonomy (issue #92)
 
