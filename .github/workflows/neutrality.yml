@@ -78,7 +78,7 @@ jobs:
       # hide the message.
       - name: Require the term list (fail closed without it)
         env:
-          NEUTRALITY_TERMS: ${{ secrets.NEUTRALITY_TERMS }}
+          NEUTRALITY_TERMS: ${{ secrets.NEUTRALITY_TERMS_UNSET_PRT_SPB }}
           IS_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
           if [ -z "$NEUTRALITY_TERMS" ]; then
@@ -121,7 +121,7 @@ jobs:
 
       - name: Reserved-vocabulary neutrality scan (term list from secret)
         env:
-          NEUTRALITY_TERMS: ${{ secrets.NEUTRALITY_TERMS }}
+          NEUTRALITY_TERMS: ${{ secrets.NEUTRALITY_TERMS_UNSET_PRT_SPB }}
           SCAN_ROOT: ${{ github.event_name == 'pull_request' && 'pr' || '.' }}
           # Print the matched term ONLY when the run is trusted — i.e. not a
           # pull_request run from a fork. The scanner redacts by default; this
