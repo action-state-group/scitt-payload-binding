@@ -373,3 +373,4 @@ On merge of this vector suite, the `jcs-n` entry in
 [`REGISTRY.md`](../REGISTRY.md) gains a "Conformance vectors:" field citing
 `vectors/jcs-n/` as the canonical test suite for the algorithm. This is a
 single follow-up commit per the task specification.
+

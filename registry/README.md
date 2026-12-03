@@ -74,3 +74,4 @@ before their first PR can go green.
 Each of these is a worked example of the template — read them alongside
 `TEMPLATE.yaml` if a field's intent isn't obvious from the template comments
 alone.
+
