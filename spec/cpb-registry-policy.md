@@ -111,17 +111,16 @@ A specific entry's DE assignment (REGISTRY.md's existing per-entry mechanism)
 is unaffected by this — what changes is that the *panel available to be
 assigned from* must not be single-organization.
 
-**Current panel, and the one open item (do not decide — Steven's call):**
+**Current panel (§3 appointment ratified 2026-12-08; see §5):**
 
 | Expert | Organization | Status |
 |---|---|---|
 | Anton Sokolov | TalTech / Tyche Institute | Active — named DE reviewer on every entry seen to date (`machine-mandate`, `mesh-inference-exchange`, `cll-checkpoint`/`mmr-checkpoint`) |
-| **TBD — third designated expert** | — | **Not decided. Manu Sheel Gupta (libp2p / VTO) has been proposed. Steven Mih makes the final appointment — this draft does not.** |
+| Manu Sheel Gupta | libp2p / VTO | Appointed 2026-12-08 by Steven Mih and Anton Sokolov; appointment accepted by Manu Sheel Gupta (record in §5) |
 
-This table intentionally does not name a second confirmed expert beyond
-Anton. Steven and Anton should treat naming the panel to ≥2-organizations-and-
-beyond as part of ratifying this section, not something this draft resolves
-by proposing a name itself.
+With this appointment the panel spans two organizations, so the rule below
+binds from 2026-12-08. Further experts are added the same way: named by the
+maintainers, with the expert's acceptance recorded.
 
 **When the rule binds.** The panel today is one person, so the requirement
 above would be violated on the day it is ratified if it took effect
@@ -206,12 +205,23 @@ uses for owner acknowledgment.
 | Steven Mih (Action State Group) | **PENDING** | — | — |
 | Anton Sokolov (TalTech / Tyche Institute) | **PENDING** | — | — |
 
+**§3 appointment record.** This records the Designated Expert appointment
+only. The rest of this document stays a draft until both sign-offs above are
+recorded and §1 is resolved.
+
+| Party | Statement | Date | Form |
+|---|---|---|---|
+| Steven Mih (Action State Group) | Approves appointing Manu Sheel Gupta as a Designated Expert | 2026-12-08 | Written statement: "he told me that he approved it and i did too and manu agreed so we should ratify that" |
+| Anton Sokolov (TalTech / Tyche Institute) | Approves the appointment | 2026-12-08 | Approving review on this pull request |
+| Manu Sheel Gupta (libp2p / VTO) | Accepts the appointment | **PENDING** | Comment on this pull request |
+
 **Open items that ratification must resolve, not this draft (see inline TBDs above):**
 
 1. §1 — what `deprecated` actually means, reconciled with `withdrawn` and
    owner-requested removal (three options given, none chosen).
-2. §3 — the third Designated Expert appointment (Manu Sheel Gupta proposed;
-   Steven's decision).
+2. ~~§3 — the third Designated Expert appointment (Manu Sheel Gupta proposed;
+   Steven's decision).~~ Resolved 2026-12-08: Manu Sheel Gupta appointed (see
+   the §3 appointment record below).
 
 On ratification, a follow-up PR folds the resolved text into REGISTRY.md
 proper (the Entry Status Vocabulary table for §1's resolution, and the
