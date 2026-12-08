@@ -3,6 +3,8 @@
 # whatever paths a change touches. Needs uv and kramdown-rfc (gem install kramdown-rfc) on PATH.
 # Not run here: dco (commit sign-off), the neutrality term scan (needs the NEUTRALITY_TERMS
 # secret; the scanner's self-test runs) and spec.yml's idnits step (non-gating in CI).
+# This checkout's checkers and schema grade its own data; the candidate-validate and
+# registry-entries PR jobs use the base commit's, so a PR changing both can differ in CI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v kramdown-rfc >/dev/null || { echo "kramdown-rfc not on PATH: gem install kramdown-rfc" >&2; exit 1; }
@@ -11,6 +13,7 @@ trap 'rm -rf "$work"' EXIT
 export PYTHONDONTWRITEBYTECODE=1
 # Self-tests commit in throwaway repositories: keep the user's git config (signing, hooks) out.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
 py() { uv run --isolated --no-project --python 3.12 --with "jsonschema>=4" --with "pyyaml>=6" --with "pytest>=7" --with xml2rfc "$@"; }
 
 # leak-lint.yml, plus the scanner's own tests

@@ -64,7 +64,7 @@ See `spec/Makefile` and the README. The committed `.xml` must be RFCXML v3
 
 ## Before every push
 
-Run `scripts/check.sh` (about 23 s on an Apple-silicon Mac; needs `uv` and `kramdown-rfc` on PATH). It runs what CI runs on pull requests and main, for every path, except the DCO sign-off check, the neutrality term scan, which needs the `NEUTRALITY_TERMS` secret (the scanner's self-test runs), and the non-gating idnits step.
+Run `scripts/check.sh` (about 23 s on an Apple-silicon Mac; needs `uv` and `kramdown-rfc` on PATH). It runs what CI runs on pull requests and main, for every path, except the DCO sign-off check, the neutrality term scan, which needs the `NEUTRALITY_TERMS` secret (the scanner's self-test runs), and the non-gating idnits step. It checks your data with your checkout's checkers, while two PR jobs (candidate-validate, registry-entries) use the base commit's, so a change to both a checker and its data can still fail in CI.
 
 ## Security
 
