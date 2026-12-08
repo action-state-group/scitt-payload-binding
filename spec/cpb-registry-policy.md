@@ -212,7 +212,7 @@ recorded and §1 is resolved.
 | Party | Statement | Date | Form |
 |---|---|---|---|
 | Steven Mih (Action State Group) | Approves appointing Manu Sheel Gupta as a Designated Expert | 2026-12-08 | Written statement: "he told me that he approved it and i did too and manu agreed so we should ratify that" |
-| Anton Sokolov (TalTech / Tyche Institute) | Approves the appointment | **PENDING** | Approving review on this pull request |
+| Anton Sokolov (TalTech / Tyche Institute) | Approves the appointment | 2026-12-08 | Approving review on this pull request |
 | Manu Sheel Gupta (libp2p / VTO) | Accepts the appointment | **PENDING** | Comment on this pull request |
 
 **Open items that ratification must resolve, not this draft (see inline TBDs above):**
