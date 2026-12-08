@@ -1,0 +1,2 @@
+# The documented pre-push check; CONTRIBUTING.md, "Before every push".
+scripts/check.sh

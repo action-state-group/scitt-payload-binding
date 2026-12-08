@@ -9,9 +9,12 @@ command -v kramdown-rfc >/dev/null || { echo "kramdown-rfc not on PATH: gem inst
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 export PYTHONDONTWRITEBYTECODE=1
+# Self-tests commit in throwaway repositories: keep the user's git config (signing, hooks) out.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 py() { uv run --isolated --no-project --python 3.12 --with "jsonschema>=4" --with "pyyaml>=6" --with "pytest>=7" --with xml2rfc "$@"; }
 
-# leak-lint.yml
+# leak-lint.yml, plus the scanner's own tests
+py python -m pytest -p no:cacheprovider .github/test_leak_lint.py -q
 py python .github/leak_lint.py .
 # neutrality.yml and vectors.yml
 py python .github/neutrality_scan.py --self-test
