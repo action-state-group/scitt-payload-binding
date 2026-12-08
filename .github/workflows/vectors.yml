@@ -13,6 +13,11 @@ on:
   pull_request:
     paths: ["vectors/**", ".github/check_vectors.py", ".github/test_check_vectors.py", ".github/neutrality_scan.py", ".github/workflows/vectors.yml"]
 
+# A new push to a pull request cancels the run it supersedes; other events never share a group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
 permissions:
   contents: read
 
