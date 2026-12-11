@@ -32,6 +32,7 @@ Exit 0 = clean; 1 = reserved vocabulary found (prints file:line); 2 = misconfig.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import contextlib
@@ -40,6 +41,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+import zlib
 from pathlib import Path
 
 SCAN_SUFFIXES = (
@@ -112,23 +115,49 @@ def _line_offenders(line: str, pattern: re.Pattern[str], allow: tuple[str, ...])
     return hits
 
 
-_MARKDOWN_SOURCE_COMMENT_RE = re.compile(
-    r"<!--\s*##markdown-source:.*?-->", re.DOTALL
-)
+_ECHO_OPEN = "<!-- ##markdown-source:\n"
+#: The gzip header kramdown-rfc writes: no flags, so no name or comment field.
+_ECHO_HEADER = bytes.fromhex("1f8b0800000000000003")
+_ECHO_MAX_DECODED = 4 * 1024 * 1024
 
 
-def _strip_generated_comments(text: str) -> str:
-    """Strip kramdown-rfc's compressed+base64 markdown-source echo.
+def _decode_echo(body: str) -> str | None:
+    """The text *body* encodes when it is exactly one source echo, else ``None``."""
+    try:
+        raw = base64.b64decode("".join(body.split()), validate=True)
+        if not raw.startswith(_ECHO_HEADER):
+            return None
+        member = zlib.decompressobj(wbits=31)
+        out = member.decompress(raw, _ECHO_MAX_DECODED + 1)
+        if not member.eof or member.unused_data or len(out) > _ECHO_MAX_DECODED:
+            return None
+        return out.decode("utf-8")
+    except (ValueError, zlib.error):
+        return None
 
-    xml2rfc/kramdown-rfc embeds the original .md source, gzip+base64
-    encoded, in a ``<!-- ##markdown-source: ... -->`` comment for
-    round-trip tooling. That blob is opaque binary data reflected through
-    base64's limited alphabet, so it can coincidentally spell a reserved
-    substring nowhere present in the actual .md source, which is scanned
-    directly and is already the authoritative text. Strip the blob before
-    matching so the gate can't fire on its own compression noise.
+
+def _split_source_echo(rel: Path, text: str) -> tuple[str, str]:
+    """``(text to scan as written, decoded source echo or "")``.
+
+    kramdown-rfc ends a draft's XML with the draft's markdown source, gzip and
+    base64 encoded, in a comment just before ``</rfc>``. The base64 can spell a
+    reserved substring by chance, so that one comment is scanned as what it
+    decodes to. Everything else is scanned as written.
     """
-    return _MARKDOWN_SOURCE_COMMENT_RE.sub("", text)
+    as_written = (text, "")
+    if rel.parts[:1] != ("spec",) or not rel.name.startswith("draft-") or rel.suffix != ".xml":
+        return as_written
+    tail = text.rstrip()
+    if not tail.endswith("</rfc>"):
+        return as_written
+    tail = tail.removesuffix("</rfc>").rstrip()
+    start = tail.rfind(_ECHO_OPEN)
+    if start < 0 or not tail.endswith("-->"):
+        return as_written
+    decoded = _decode_echo(tail[start + len(_ECHO_OPEN) : -len("-->")])
+    if decoded is None:
+        return as_written
+    return text[:start], decoded
 
 
 def _git_tracked_files(root: Path) -> list[Path] | None:
@@ -193,8 +222,12 @@ def scan(
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        text = _strip_generated_comments(text)
-        for i, line in enumerate(text.splitlines(), 1):
+        text, echo = _split_source_echo(path.relative_to(root), text)
+        lines = list(enumerate(text.splitlines(), 1))
+        # Hits in the decoded echo are reported at the comment's line.
+        echo_line = text.count("\n") + 1
+        lines += [(echo_line, line) for line in echo.splitlines()]
+        for i, line in lines:
             hits = _line_offenders(line, pattern, allow)
             if not hits:
                 continue
@@ -207,6 +240,75 @@ def scan(
                     f"{rel}:{i}: {n} reserved term{'' if n == 1 else 's'} (redacted)"
                 )
     return offenders
+
+
+def _echo_self_tests(errors: list[str]) -> None:
+    """Only a draft's own source echo is decoded; any other comment is scanned as written."""
+    term = "zzmadeupterm"
+
+    def encode(data: bytes, header: bytes = _ECHO_HEADER, trailer: bytes = b"") -> str:
+        deflate = zlib.compressobj(wbits=-15)
+        member = header + deflate.compress(data) + deflate.flush()
+        member += zlib.crc32(data).to_bytes(4, "little") + len(data).to_bytes(4, "little")
+        return base64.b64encode(member + trailer).decode("ascii")
+
+    def draft(body: str, after: str = "") -> str:
+        return f"<rfc>\n<t>clean</t>\n<!-- ##markdown-source:\n{body}\n\n-->\n{after}\n</rfc>\n"
+
+    def hits(name: str, content: str, needle: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+            return scan(Path(td), re.compile(re.escape(needle)), (), reveal=True)
+
+    xml = "spec/draft-x-00.xml"
+    found = hits(xml, draft(encode(f"one\n{term}\n".encode())), term)
+    if found != [f"{xml}:3: '{term}'"]:
+        errors.append(f"echo test failed: a term in the decoded source was not reported: {found!r}")
+
+    # A stretch of the base64 itself stands for a chance match: not reported when
+    # the echo is decoded, reported whenever the comment is scanned as written.
+    source = b"clean source text, nothing to report here\n"
+    good = encode(source)
+    if hits(xml, draft(good), good[16:28]):
+        errors.append("echo test failed: a valid source echo was scanned as written")
+
+    flagged_header = bytes.fromhex("1f8b0808000000000003") + b"n\0"
+    broken_crc = bytearray(base64.b64decode(good))
+    broken_crc[-8] ^= 1
+    as_written = {
+        "outside spec/": ("other/draft-x-00.xml", draft(good), good),
+        "not a draft": ("spec/other.xml", draft(good), good),
+        "not XML": ("spec/draft-x-00.md", draft(good), good),
+        "not the last node": (xml, draft(good, after="<t>more</t>"), good),
+        "unclosed": (xml, f"<rfc>\n<!-- ##markdown-source:\n{good}\n</rfc>\n", good),
+    }
+    for label, body in {
+        "header with a name field": encode(source, header=flagged_header),
+        "trailing data": encode(source, trailer=b"more"),
+        "second member": encode(source, trailer=base64.b64decode(good)),
+        "truncated": base64.b64encode(base64.b64decode(good)[:-4]).decode("ascii"),
+        "bad checksum": base64.b64encode(bytes(broken_crc)).decode("ascii"),
+        "not UTF-8": encode(b"\xff\xfe" + source),
+        "decoded too large": encode(b"a" * (_ECHO_MAX_DECODED + 1)),
+    }.items():
+        as_written[label] = (xml, draft(body), body)
+    for label, (name, content, body) in as_written.items():
+        if not hits(name, content, body[16:28]):
+            errors.append(f"echo test failed ({label}): the comment was not scanned as written")
+
+    if not hits(xml, draft(term), term):
+        errors.append("echo test failed: plain text in the comment was not reported")
+
+    # Many unclosed openers must not make the run time grow quadratically.
+    openers = "<!-- ##markdown-source:\n" * 100_000 + term + "\n"
+    started = time.monotonic()
+    for name, content in ((xml, f"<rfc>\n{openers}-->\n</rfc>\n"), ("doc.md", openers)):
+        if not hits(name, content, term):
+            errors.append(f"echo test failed: term after unclosed openers not reported in {name}")
+    if time.monotonic() - started > 10:
+        errors.append("echo test failed: scanning many unclosed openers took over 10 s")
 
 
 def _run_self_tests() -> None:
@@ -243,32 +345,7 @@ def _run_self_tests() -> None:
             f"two-occurrence test 3 failed: expected exactly one 'reserved', got {hits3!r}"
         )
 
-    # kramdown-rfc markdown-source comment: a reserved term that appears only
-    # inside the compressed/base64 echo must NOT be flagged; the same term in
-    # real content, outside the comment, still must be.
-    pattern2 = re.compile(r"reserved", re.IGNORECASE)
-    doc = (
-        "real content before\n"
-        "<!-- ##markdown-source:\n"
-        "b64noisereservedmorenoise\n"
-        "-->\n"
-        "reserved appears here in real content\n"
-    )
-    stripped = _strip_generated_comments(doc)
-    if "reservedmorenoise" in stripped:
-        errors.append(
-            "markdown-source comment test failed: blob text survived stripping"
-        )
-    hits4 = [
-        tok
-        for line in stripped.splitlines()
-        for tok in _line_offenders(line, pattern2, ())
-    ]
-    if hits4 != ["reserved"]:
-        errors.append(
-            f"markdown-source comment test failed: expected exactly one "
-            f"real-content 'reserved' hit after stripping, got {hits4!r}"
-        )
+    _echo_self_tests(errors)
 
     # Redaction: the matched term must never appear in redacted output, and
     # must appear when the caller explicitly opts in. Run against a real tree
