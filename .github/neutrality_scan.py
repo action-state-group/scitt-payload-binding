@@ -22,11 +22,9 @@ Secret schema (JSON):
                   phrase on the same line — not every occurrence of the token on
                   the line (two-occurrence fix: track spans, not just presence).
 
-Output redaction: matched terms are NOT printed unless ``NEUTRALITY_REVEAL`` is
-set to a truthy value. Redacted output keeps file:line and a per-line hit count.
-Set it only on trusted runs (same-repo events); leaving it unset on runs
-reachable from a fork is what stops the reserved list leaking one term at a time
-through the build log.
+Output redaction: unless ``NEUTRALITY_REVEAL`` is truthy, a failing run prints
+one constant verdict: no term, file, line or count. CI never sets it, on any
+event, because the build logs are public. Set it only for a local run.
 
 Usage: python .github/neutrality_scan.py [ROOT=.]
        python .github/neutrality_scan.py --self-test
@@ -47,6 +45,12 @@ from pathlib import Path
 SCAN_SUFFIXES = (
     ".html", ".py", ".go", ".md", ".rst", ".txt", ".xml", ".toml", ".cfg",
     ".yml", ".yaml", ".json",
+)
+
+
+WITHHELD_VERDICT = (
+    "neutrality: content check failed. Details are withheld from CI logs; "
+    "CONTRIBUTING.md says how a maintainer sees them."
 )
 
 
@@ -159,10 +163,9 @@ def _reveal_matches() -> bool:
     reports a verdict to an untrusted contributor, and is visible to a human each
     time.
 
-    THIS ENVIRONMENT VARIABLE IS THE WHOLE SECURITY BOUNDARY. The workflow is the
-    only intended caller: it grants the opt-in only when the run is not
-    ``pull_request_target`` or the head repository equals the base. It reads as a
-    convenience toggle and is not one.
+    THIS ENVIRONMENT VARIABLE IS THE WHOLE SECURITY BOUNDARY. The workflow pins it
+    to "false" on every event; only a maintainer's local run opts in. It reads as
+    a convenience toggle and is not one.
     """
     return os.environ.get("NEUTRALITY_REVEAL", "").strip().lower() in (
         "1", "true", "yes", "on",
@@ -447,6 +450,33 @@ def _run_self_tests() -> None:
                 else:
                     os.environ[k] = v
 
+    # The CI setting, read from the workflow itself: one literal "false" on every
+    # event, and with it a hit prints the constant verdict and nothing else.
+    workflow = Path(__file__).resolve().parent / "workflows" / "neutrality.yml"
+    settings = re.findall(
+        r"^\s*NEUTRALITY_REVEAL:\s*(.*?)\s*$", workflow.read_text(encoding="utf-8"), re.M
+    )
+    if settings != ['"false"']:
+        errors.append(f'CI-setting test failed: expected one NEUTRALITY_REVEAL: "false", got {settings!r}')
+    saved = {k: os.environ.get(k) for k in ("NEUTRALITY_REVEAL", "NEUTRALITY_TERMS")}
+    try:
+        os.environ["NEUTRALITY_TERMS"] = json.dumps({"substring": [secret_term]})
+        os.environ["NEUTRALITY_REVEAL"] = "false"
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "doc.md").write_text(f"{secret_term}\n", encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = main([td])
+        got = (rc, out.getvalue(), err.getvalue())
+        if got != (1, WITHHELD_VERDICT + "\n", ""):
+            errors.append(f"CI-setting test failed: got {got!r}")
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
     if errors:
         print("NEUTRALITY SELF-TEST FAILURES:")
         for e in errors:
@@ -469,12 +499,9 @@ def main(argv: list[str] | None = None) -> int:
     offenders = scan(root, pattern, allow)
     if offenders:
         if not _reveal_matches():
-            # Untrusted run: verdict only. The location count is the same oracle
-            # at lower resolution, so it is withheld too.
-            print(
-                "neutrality: content check failed. Details are withheld on fork "
-                "runs; a maintainer can re-run this gate on a trusted event."
-            )
+            # Verdict only. The location count is the same oracle at lower
+            # resolution, so it is withheld too.
+            print(WITHHELD_VERDICT)
             return 1
         # "location(s)", not "hit(s)": a redacted entry collapses every hit on a
         # line into one entry carrying its own count, so entry count == hit

@@ -66,6 +66,10 @@ See `spec/Makefile` and the README. The committed `.xml` must be RFCXML v3
 
 Run `scripts/check.sh` (about 23 s on an Apple-silicon Mac; needs `uv` and `kramdown-rfc` on PATH). It runs what CI runs on pull requests and main, for every path, except the DCO sign-off check, the neutrality term scan, which needs the `NEUTRALITY_TERMS` secret (the scanner's self-test runs), and the non-gating idnits step. It checks your data with your checkout's checkers, while two PR jobs (candidate-validate, registry-entries) use the base commit's, so a change to both a checker and its data can still fail in CI.
 
+## When the neutrality check fails
+
+CI logs are public, so on every event a failing `neutrality` run says only that it failed, with no term, file or line. For the details, a maintainer who holds the term list runs `main`'s `.github/neutrality_scan.py` locally on a checkout of the commit that failed, with the list in `NEUTRALITY_TERMS` and `NEUTRALITY_REVEAL=true`, and does not paste the output anywhere public.
+
 ## Security
 
 Please report suspected vulnerabilities privately — see SECURITY.md. Do not open

@@ -128,13 +128,10 @@ jobs:
         env:
           NEUTRALITY_TERMS: ${{ secrets.NEUTRALITY_TERMS }}
           SCAN_ROOT: ${{ github.event_name == 'pull_request' && 'pr' || '.' }}
-          # Print the matched term ONLY when the run is trusted — i.e. not a
-          # pull_request run from a fork. The scanner redacts by default; this
-          # is the sole opt-in. A fork run has no term list and fails at the
-          # "Require the term list" step before the scan, so this is defence in
-          # depth. An untrusted run prints only the verdict, no file, line or
-          # count.
-          NEUTRALITY_REVEAL: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          # Never print a matched term in CI: these logs are public, so on every
+          # event a hit prints only the verdict, no file, line or count. For the
+          # details, run the scanner locally (CONTRIBUTING.md).
+          NEUTRALITY_REVEAL: "false"
         # The scanner enumerates via `git ls-files` with cwd=ROOT, so a separate
         # checkout directory works unmodified. Only base's copy of the script is
         # ever invoked.
