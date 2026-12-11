@@ -453,10 +453,13 @@ def _run_self_tests() -> None:
     # The CI setting, read from the workflow itself: one literal "false" on every
     # event, and with it a hit prints the constant verdict and nothing else.
     workflow = Path(__file__).resolve().parent / "workflows" / "neutrality.yml"
-    settings = re.findall(
-        r"^\s*NEUTRALITY_REVEAL:\s*(.*?)\s*$", workflow.read_text(encoding="utf-8"), re.M
-    )
-    if settings != ['"false"']:
+    # Every non-comment line naming the variable, so no other spelling can override it.
+    settings = [
+        line.strip()
+        for line in workflow.read_text(encoding="utf-8").splitlines()
+        if "NEUTRALITY_REVEAL" in line and not line.lstrip().startswith("#")
+    ]
+    if settings != ['NEUTRALITY_REVEAL: "false"']:
         errors.append(f'CI-setting test failed: expected one NEUTRALITY_REVEAL: "false", got {settings!r}')
     saved = {k: os.environ.get(k) for k in ("NEUTRALITY_REVEAL", "NEUTRALITY_TERMS")}
     try:
