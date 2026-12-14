@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Local check run before every push: the commands the pull_request and main CI jobs run,
 # whatever paths a change touches. Needs uv and kramdown-rfc (gem install kramdown-rfc) on PATH.
-# Not run here: dco (commit sign-off), the neutrality term scan (needs the NEUTRALITY_TERMS
-# secret; the scanner's self-test runs) and spec.yml's idnits step (non-gating in CI).
+# Not run here: dco (commit sign-off), the leak-lint scan and the neutrality term scan (they need
+# the LEAK_LINT_TERMS and NEUTRALITY_TERMS secrets; their self-tests run) and spec.yml's idnits step (non-gating in CI).
 # This checkout's checkers and schema grade its own data; the candidate-validate and
 # registry-entries PR jobs use the base commit's, so a PR changing both can differ in CI.
 set -euo pipefail
@@ -16,9 +16,9 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
 py() { uv run --isolated --no-project --python 3.12 --with "jsonschema>=4" --with "pyyaml>=6" --with "pytest>=7" --with xml2rfc "$@"; }
 
-# leak-lint.yml, plus the scanner's own tests
+# leak-lint.yml: the scanner's own tests. The scan itself needs the LEAK_LINT_TERMS secret
+# (fail-closed without it) and runs in CI only.
 py python -m pytest -p no:cacheprovider .github/test_leak_lint.py -q
-py python .github/leak_lint.py .
 # neutrality.yml and vectors.yml
 py python .github/neutrality_scan.py --self-test
 # vectors.yml
