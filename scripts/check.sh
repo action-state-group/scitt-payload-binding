@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Local check run before every push: the commands the pull_request and main CI jobs run,
 # whatever paths a change touches. Needs uv and kramdown-rfc (gem install kramdown-rfc) on PATH.
-# Not run here: dco (commit sign-off), the neutrality term scan (needs the NEUTRALITY_TERMS
-# secret; the scanner's self-test runs) and spec.yml's idnits step (non-gating in CI).
+# Not run here: dco (commit sign-off), the leak-lint scan and the neutrality term scan (they need
+# the LEAK_LINT_TERMS and NEUTRALITY_TERMS secrets; their self-tests run) and spec.yml's idnits step (non-gating in CI).
 # This checkout's checkers and schema grade its own data; the candidate-validate and
 # registry-entries PR jobs use the base commit's, so a PR changing both can differ in CI.
 set -euo pipefail
