@@ -31,7 +31,7 @@
 #
 # >>> IF YOU ADD A STEP THAT RUNS, BUILDS, OR INSTALLS ANYTHING FROM ./pr, A SAME-REPOSITORY PULL
 # >>> REQUEST RUNS IT WITH THE LEAK_LINT_TERMS SECRET. The lint's own unit tests run in
-# >>> python.yml, which receives no secrets.
+# >>> the separate `unit-tests` job below, which receives no secrets.
 name: Leak lint
 
 on:
@@ -54,7 +54,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # A missing secret fails here with one clear sentence (fork and Dependabot pull requests).
-      # .github/test_gate_workflows.py runs this script.
       - name: Require the term list
         env:
           LEAK_LINT_TERMS: ${{ secrets.LEAK_LINT_TERMS }}
@@ -101,13 +100,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Local deviation from the canonical copy: this repository has no other job that runs the
-      # lint's unit tests, so they run here, from the trusted base checkout and with no secret.
-      - name: Leak-lint unit tests (trusted base copy, no secret)
-        run: |
-          pip install "pytest>=7"
-          python -m pytest .github/test_leak_lint.py -q
-
       - name: Internal-leak scan (term list from secret)
         env:
           LEAK_LINT_TERMS: ${{ secrets.LEAK_LINT_TERMS }}
@@ -119,3 +111,18 @@ jobs:
           # candidate text matches any configured term.
           LEAK_LINT_REVEAL: "false"
         run: python .github/leak_lint.py "$SCAN_ROOT"
+
+  # Local deviation from the canonical copy (which tests in python.yml): no other workflow here
+  # runs the lint's unit tests, so they run in this separate job. It receives no secret and tests
+  # the pull request's merge commit, so a change to the scanner or its tests is tested before merge.
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: pip install "pytest>=7"
+      - run: python -m pytest .github/test_leak_lint.py -q
