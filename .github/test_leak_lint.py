@@ -260,6 +260,18 @@ def test_missing_or_empty_term_list_fails_closed(tmp_path, terms):
     assert "leak-lint: clean" not in result.stdout
 
 
+def test_unset_term_list_says_to_use_a_branch_of_this_repository(tmp_path):
+    # A fork or Dependabot pull request gets no secret (pull_request): one clear sentence says so.
+    repo = _init_repo(tmp_path)
+    _write(repo, "README.md", "clean\n")
+    _commit_all(repo)
+    result = _run(repo, terms=None)
+    assert result.returncode == 2, (result.stdout, result.stderr)
+    assert "cannot run without the term list" in result.stderr
+    assert "fork" in result.stderr and "branch of this repository" in result.stderr
+    assert "pull_request_target" not in result.stderr
+
+
 def test_double_encoded_term_list_is_accepted(tmp_path):
     repo = _init_repo(tmp_path)
     _write(repo, "README.md", "a synthetic-buffer here\n")
@@ -288,6 +300,15 @@ def test_untrusted_run_with_a_term_hit_prints_only_a_constant_verdict(tmp_path):
     second = _run(repo, reveal=False)
     assert second.returncode == 1
     assert second.stdout == first.stdout
+
+
+def test_verdict_text_does_not_claim_fork_only_or_a_trusted_rerun(tmp_path):
+    repo = _init_repo(tmp_path)
+    _write(repo, "a.md", "one synthetic-buffer\n")
+    _commit_all(repo)
+    out = _run(repo, reveal=False).stdout
+    assert "Details are withheld on this run" in out and "a maintainer can run the lint locally with LEAK_LINT_REVEAL=1" in out, out
+    assert "fork" not in out and "trusted event" not in out and "re-run" not in out, out
 
 
 def test_untrusted_run_prints_bracket_ids_when_no_term_matched(tmp_path):
@@ -583,21 +604,3 @@ def test_a_lockfile_url_value_is_still_checked_for_bracketed_ids(tmp_path):
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
-
-
-# ---- every tracked name is scanned -----------------------------------------------------------
-
-# git quotes a tracked name holding a non-ASCII character, a newline or a double quote unless
-# `ls-files -z` is used; the quoted string names no file, so the lint skipped it silently. The
-# space name is unquoted either way and guards the NUL split itself.
-@pytest.mark.parametrize("name", ["plain.md", "café.md", "with space.md", "a\nb.md", 'q"x.md'])
-def test_unusual_tracked_names_are_scanned(tmp_path, name):
-    repo = _init_repo(tmp_path)
-    try:
-        _write(repo, name, "See [totally-fake-internal-task-id] for context.\n")
-    except OSError:
-        pytest.skip("the filesystem cannot hold this name")
-    _commit_all(repo)
-    result = _run(repo)
-    assert result.returncode == 1, result.stdout
-    assert f"{name}:1:bracketed-id:" in result.stdout

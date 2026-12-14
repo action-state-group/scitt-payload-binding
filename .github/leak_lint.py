@@ -27,8 +27,9 @@ exits 2 rather than passing on the public rule alone -- a missing list must neve
 
 Output redaction (same model as the sibling ``neutrality_scan.py``): unless
 ``LEAK_LINT_REVEAL`` is truthy, a run on which any term matched prints one constant verdict --
-no path, line, class or count -- because on a fork run the scanned content is the submitter's,
-and detailed output would reveal which candidate matched. The public pass/fail result
+no path, line, class or count -- because the scanned content may be a submitter's and detailed
+output would reveal what matched. A maintainer sets the variable for a local run to see the
+matches. The public pass/fail result
 still reveals whether a candidate string matches any term; redaction does not hide membership. Bracketed-id hits carry nothing secret and are
 printed in full, but only when no term matched anywhere (otherwise which lines are printed
 would itself be the oracle).
@@ -187,8 +188,8 @@ def term_text(name: str, line: str) -> str:
 
 
 UNTRUSTED_VERDICT = (
-    "leak-lint: content check failed. Details are withheld on fork runs; a maintainer can "
-    "re-run this check on a trusted event."
+    "leak-lint: content check failed. Details are withheld on this run; a maintainer can "
+    "run the lint locally with LEAK_LINT_REVEAL=1 to find the match."
 )
 
 
@@ -197,9 +198,9 @@ def load_terms() -> dict[str, tuple[str, ...]]:
     raw = os.environ.get("LEAK_LINT_TERMS", "").strip()
     if not raw:
         print(
-            "error: LEAK_LINT_TERMS is empty or unset. leak-lint is fail-closed -- configure "
-            "the repository secret. (On fork PRs a pull_request run gets no secrets; this "
-            "check runs under pull_request_target for that reason.)",
+            "error: LEAK_LINT_TERMS is empty or unset, so leak-lint cannot run without the term "
+            "list. It is fail-closed: configure the repository secret; a pull request from a fork "
+            "or Dependabot gets no secrets, so re-create the change on a branch of this repository.",
             file=sys.stderr,
         )
         raise SystemExit(2)
@@ -232,7 +233,7 @@ def load_terms() -> dict[str, tuple[str, ...]]:
 
 def reveal_matches() -> bool:
     """Whether matched lines may be printed. Redaction is the default; the workflow grants the
-    opt-in only on trusted runs (not a fork's pull_request_target). This variable is the whole
+    opt-in only on trusted runs (the workflow never sets it). This variable is the whole
     security boundary for the term list, not a convenience toggle."""
     return os.environ.get("LEAK_LINT_REVEAL", "").strip().lower() in ("1", "true", "yes", "on")
 

@@ -3,22 +3,39 @@
 # in the LEAK_LINT_TERMS secret) reaches this public repo. The bracketed-id rule is generic and
 # lives in .github/leak_lint.py; the term list is NOT in this repository (a public gate listing
 # the terms would itself publish them) and is supplied at run time via the LEAK_LINT_TERMS
-# repository secret. The lint is fail-closed: with the secret unset, every run fails with exit 2.
+# repository secret. The lint is fail-closed: with the secret unset, every run fails.
 #
-# This workflow follows neutrality.yml exactly; read that file's "WHY pull_request_target"
-# section before editing. In short: pull_request_target gives fork PRs the secret, which is safe
-# here only because nothing from the pull request is ever executed. The PR head is checked out
-# into ./pr as INERT DATA and read as text by the BASE branch's copy of leak_lint.py; no step
-# builds, installs, tests or runs anything from ./pr; credentials are not persisted; the job can
-# only read.
+# This workflow and neutrality.yml share one shape; keep them in step.
 #
-# >>> IF YOU ADD A STEP THAT RUNS, BUILDS, OR INSTALLS ANYTHING FROM ./pr, YOU HAVE HANDED THE
-# >>> LEAK_LINT_TERMS SECRET TO ANY STRANGER WHO OPENS A PULL REQUEST. The lint's own unit tests
-# >>> run in python.yml, on pull_request, which correctly receives no secrets.
-name: leak-lint
+# WHY pull_request, and what that costs. This workflow ran under pull_request_target so that fork
+# pull requests received the secret. GitHub now refuses pull_request_target on public repositories
+# by default (every run ended in startup_failure, issue #187), and the Actions policy stays as it
+# is, so the trigger is pull_request:
+#   - A pull request from a branch of this repository receives LEAK_LINT_TERMS and is scanned.
+#   - A pull request from a fork, and a Dependabot pull request, receives no secret. The job then
+#     fails closed with one sentence (the "Require the term list" step) and never passes silently.
+#     A Dependabot update merges by a maintainer re-creating it on a branch of this repository.
+#   - The scanner and its exact-text allowlist come from the BASE commit, checked out at ".", and
+#     the pull request's head is checked out into ./pr as INERT DATA read as text by the base
+#     copy of leak_lint.py. No step builds, installs, tests or runs anything from ./pr;
+#     credentials are not persisted; the job can only read.
+#
+# TRUST MODEL. Under pull_request this workflow file itself runs from the pull request's merge
+# commit, so ANY pull request can edit this file and so decide whether the check goes green or
+# red; the fail-closed and inert-data properties above hold only while this file is unchanged
+# (a fork still never receives the secret). This repository accepts that: the check guards
+# against accidental leaks by our own contributors, not hostile ones, and every change under
+# .github/ is visible in review. A pull request that changes this file, neutrality.yml,
+# leak_lint.py, neutrality_scan.py or leak_lint_allowlist.txt therefore needs the reviewer's
+# own direct look at the change; the green check does not vouch for it.
+#
+# >>> IF YOU ADD A STEP THAT RUNS, BUILDS, OR INSTALLS ANYTHING FROM ./pr, A SAME-REPOSITORY PULL
+# >>> REQUEST RUNS IT WITH THE LEAK_LINT_TERMS SECRET. The lint's own unit tests run in
+# >>> python.yml, which receives no secrets.
+name: Leak lint
 
 on:
-  pull_request_target:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -26,40 +43,79 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels its older run; every other run gets
+# its own group, so it is never cancelled or replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
+
 jobs:
   leak-lint:
     runs-on: ubuntu-latest
     steps:
-      # Base repo — TRUSTED. Supplies the scanner and its exact-text allowlist.
-      # Neither the scanner nor allowlist from the PR is authoritative.
+      # A missing secret fails here with one clear sentence (fork and Dependabot pull requests).
+      # .github/test_gate_workflows.py runs this script.
+      - name: Require the term list
+        env:
+          LEAK_LINT_TERMS: ${{ secrets.LEAK_LINT_TERMS }}
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "$LEAK_LINT_TERMS" ]; then
+            if [ "$EVENT" = pull_request ]; then
+              echo "::error::leak-lint cannot run without the term list: LEAK_LINT_TERMS is not available to pull requests from forks or Dependabot, so re-create the change on a branch of this repository (on a branch of this repository, set the LEAK_LINT_TERMS repository secret)."
+            else
+              echo "::error::leak-lint cannot run without the term list: set the LEAK_LINT_TERMS repository secret."
+            fi
+            exit 1
+          fi
+          # A pull request without both SHAs must not fall back to the merge commit as the
+          # trusted scanner source or scan some other revision.
+          if [ "$EVENT" = pull_request ] && { [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; }; then
+            echo "::error::leak-lint: the pull request event carries no base or head SHA."
+            exit 1
+          fi
+
+      # TRUSTED. Supplies the scanner and its exact-text allowlist. On a pull request it is the
+      # base SHA (never the merge commit), so neither the scanner nor the allowlist from the pull
+      # request is authoritative; on a push or manual run it is the commit the run is for.
       - name: Checkout base (trusted — provides the scanner)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
 
-      # PR head — UNTRUSTED, checked out as data only. Never executed.
+      # Pull request head — UNTRUSTED, checked out as data only. Never executed. Pinned to the
+      # event's head SHA, so a rerun scans the revision it reports on; a fork's head commit is
+      # fetchable from this repository.
       - name: Checkout pull request head into ./pr (inert data — never executed)
-        if: github.event_name == 'pull_request_target'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           persist-credentials: false
-          # The inert-data case; see neutrality.yml for why this opt-in is sound here.
-          allow-unsafe-pr-checkout: true
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
+
+      # Local deviation from the canonical copy: this repository has no other job that runs the
+      # lint's unit tests, so they run here, from the trusted base checkout and with no secret.
+      - name: Leak-lint unit tests (trusted base copy, no secret)
+        run: |
+          pip install "pytest>=7"
+          python -m pytest .github/test_leak_lint.py -q
 
       - name: Internal-leak scan (term list from secret)
         env:
           LEAK_LINT_TERMS: ${{ secrets.LEAK_LINT_TERMS }}
-          SCAN_ROOT: ${{ github.event_name == 'pull_request_target' && 'pr' || '.' }}
-          # Print matched lines ONLY on a trusted run (not a fork's pull_request_target). The
-          # lint redacts by default; on an untrusted run a term hit yields one constant verdict,
-          # Detailed matches are withheld; the public pass/fail result still reveals
-          # whether candidate text matches any configured term.
-          LEAK_LINT_REVEAL: ${{ github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository }}
+          SCAN_ROOT: ${{ github.event_name == 'pull_request' && 'pr' || '.' }}
+          # Never print matched lines in CI: this repository and its Actions logs are public, so a
+          # term hit yields one constant verdict on every run (push, pull request).
+          # Bracketed-id hits still print in full. Run the lint locally with LEAK_LINT_REVEAL=1 and
+          # the term list for the detail. The public pass/fail result still reveals whether
+          # candidate text matches any configured term.
+          LEAK_LINT_REVEAL: "false"
         run: python .github/leak_lint.py "$SCAN_ROOT"
