@@ -604,3 +604,104 @@ def test_a_lockfile_url_value_is_still_checked_for_bracketed_ids(tmp_path):
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+# ---- malformed URLs in a lockfile value -------------------------------------------------------
+
+MALFORMED_URLS = [
+    "https://registry.npmjs.org:notaport/pkg.tgz",  # non-numeric port
+    "https://registry.npmjs.org:99999/pkg.tgz",  # out-of-range port
+    "https://[registry.npmjs.org/pkg.tgz",  # unmatched IPv6 bracket
+    "https://private.example.invalid:99999/pkg.tgz",  # bad port on a non-registry host
+    "http://registry.npmjs.org:99999/pkg.tgz",  # bad port, not https
+    "https://user@registry.npmjs.org:99999/pkg.tgz",  # bad port with credentials
+]
+
+
+@pytest.mark.parametrize("url", MALFORMED_URLS)
+def test_public_registry_url_raises_valueerror_on_a_malformed_url(url):
+    sys.path.insert(0, str(LINT.parent))
+    try:
+        import leak_lint
+    finally:
+        sys.path.remove(str(LINT.parent))
+        sys.modules.pop("leak_lint", None)
+    with pytest.raises(ValueError):
+        leak_lint.public_registry_url(url)
+
+
+def _lock(url: str, extra: str = "") -> str:
+    return f'{{\n  "resolved": "{url}",\n{extra}  "version": "1.0.0"\n}}\n'
+
+
+@pytest.mark.parametrize("reveal", [False, True])
+@pytest.mark.parametrize("url", MALFORMED_URLS)
+def test_malformed_url_is_a_text_free_finding_naming_file_and_line(tmp_path, url, reveal):
+    repo = _init_repo(tmp_path)
+    _write(repo, "package-lock.json", _lock(url))
+    _commit_all(repo)
+    result = _run(repo, reveal=reveal)
+    assert result.returncode == 1
+    assert "package-lock.json:2:malformed-url" in result.stdout
+    assert "Traceback" not in result.stderr + result.stdout
+    assert "registry.npmjs.org" not in result.stdout + result.stderr
+
+
+def test_malformed_url_does_not_stop_the_scan_of_other_lines(tmp_path):
+    repo = _init_repo(tmp_path)
+    _write(repo, "package-lock.json", _lock(MALFORMED_URLS[0], '  "name": "synthetic-buffer",\n'))
+    _commit_all(repo)
+    result = _run(repo, reveal=True)
+    assert result.returncode == 1
+    assert "package-lock.json:2:malformed-url" in result.stdout
+    assert "package-lock.json:3:class-alpha: " in result.stdout
+
+
+def test_malformed_url_line_with_a_term_is_text_free_and_class_labelled(tmp_path):
+    repo = _init_repo(tmp_path)
+    url = "https://registry.npmjs.org:notaport/synthetic-buffer.tgz"
+    _write(repo, "package-lock.json", _lock(url))
+    _commit_all(repo)
+    revealed = _run(repo, reveal=True)
+    assert revealed.returncode == 1
+    assert "package-lock.json:2:malformed-url,class-alpha" in revealed.stdout
+    assert "synthetic-buffer" not in revealed.stdout + revealed.stderr
+    hidden = _run(repo, reveal=False)
+    assert hidden.returncode == 1
+    assert "synthetic-buffer" not in hidden.stdout + hidden.stderr
+    assert "package-lock.json" not in hidden.stdout
+
+
+def test_malformed_url_on_one_line_and_a_term_on_another_gives_the_fixed_verdict(tmp_path):
+    repo = _init_repo(tmp_path)
+    _write(repo, "package-lock.json", _lock(MALFORMED_URLS[0], '  "name": "synthetic-buffer",\n'))
+    _commit_all(repo)
+    hidden = _run(repo, reveal=False)
+    assert hidden.returncode == 1
+    assert "package-lock.json" not in hidden.stdout
+    assert "synthetic-buffer" not in hidden.stdout
+
+
+def test_a_valid_public_registry_url_stays_exempt(tmp_path):
+    repo = _init_repo(tmp_path)
+    _write(repo, "package-lock.json", _lock("https://registry.npmjs.org/pkg/-/pkg-1.0.0.tgz"))
+    _commit_all(repo)
+    assert _run(repo, reveal=True).returncode == 0
+
+
+@pytest.mark.parametrize("name, text", [
+    ("yarn.lock", 'pkg@^1.0.0:\n  resolved "https://registry.yarnpkg.com:notaport/pkg.tgz"\n'),
+    ("yarn.lock", 'pkg@^1.0.0:\n  resolution: "pkg@https://[registry.yarnpkg.com/pkg.tgz"\n'),
+    ("pnpm-lock.yaml", "packages:\n  pkg:\n    resolution: {tarball: https://crates.io:99999/pkg.tgz}\n"),
+    ("pnpm-lock.yaml", "packages:\n  pkg:\n    tarball: https://[crates.io/pkg.tgz\n"),
+])
+def test_malformed_url_in_other_lockfiles_is_a_text_free_finding(tmp_path, name, text):
+    repo = _init_repo(tmp_path)
+    _write(repo, name, text)
+    _commit_all(repo)
+    result = _run(repo, reveal=True)
+    assert result.returncode == 1
+    assert f"{name}:" in result.stdout and ":malformed-url" in result.stdout
+    assert "Traceback" not in result.stderr + result.stdout
+    assert "crates.io" not in result.stdout + result.stderr
+    assert "yarnpkg" not in result.stdout + result.stderr

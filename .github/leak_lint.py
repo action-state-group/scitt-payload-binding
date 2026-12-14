@@ -87,6 +87,8 @@ SCAN_NAMES = {"yarn.lock"}
 BRACKET_ID = re.compile(r"\[[a-z0-9]{2,}(?:-[a-z0-9]{2,}){2,}\]")
 
 BRACKET_CLASS = "bracketed-id"
+#: The label of a finding for a lockfile URL that cannot be parsed; it carries no line text.
+MALFORMED_URL = "malformed-url"
 
 # Lockfiles: a dependency URL or hash is not prose (a registry URL can contain any substring),
 # so its value is exempt from term matching, but only when it is what a public registry or a
@@ -146,11 +148,15 @@ LOCKFILE_EXEMPT_VALUES = {
 
 def public_registry_url(value: str) -> bool:
     """Whether `value`, without its #fragment, is an https URL on a public registry host, with
-    no credentials or port."""
+    no credentials or port. Raises ValueError for a URL that cannot be parsed (an invalid port,
+    an unmatched IPv6 bracket); `scan` reports that as a `malformed-url` finding."""
     url = urllib.parse.urlsplit(value.split("#", 1)[0])
+    # Read the port first, whatever the scheme or host, so an invalid port raises even where
+    # the checks below would short-circuit.
+    port = url.port
     return (
         url.scheme == "https" and url.hostname in PUBLIC_REGISTRY_HOSTS and url.username is None
-        and url.port is None
+        and port is None
     )
 
 
@@ -357,11 +363,18 @@ def scan(root: Path, terms: dict[str, tuple[str, ...]]) -> tuple[list[str], list
             stripped = line.strip()
             if stripped in allow:
                 continue
-            bracket, classes = classify(line, terms, f.name)
-            if not bracket and not classes:
+            malformed = False
+            try:
+                bracket, classes = classify(line, terms, f.name)
+            except ValueError:
+                # A malformed URL in a lockfile value: fail closed. Match the raw line with no
+                # exemption, and report file, line and labels only, never the line's text.
+                malformed = True
+                bracket, classes = classify(line, terms)
+            if not bracket and not classes and not malformed:
                 continue
-            labels = ([BRACKET_CLASS] if bracket else []) + classes
-            entry = f"{f.relative_to(root)}:{i}:{','.join(labels)}: {stripped}"
+            labels = ([BRACKET_CLASS] if bracket else []) + ([MALFORMED_URL] if malformed else []) + classes
+            entry = f"{f.relative_to(root)}:{i}:{','.join(labels)}" + ("" if malformed else f": {stripped}")
             (term_hits if classes else bracket_only).append(entry)
     return bracket_only, term_hits
 
