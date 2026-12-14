@@ -16,9 +16,9 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
 py() { uv run --isolated --no-project --python 3.12 --with "jsonschema>=4" --with "pyyaml>=6" --with "pytest>=7" --with xml2rfc "$@"; }
 
-# leak-lint.yml, plus the scanner's own tests
+# leak-lint.yml: the scanner's own tests. The scan itself needs the LEAK_LINT_TERMS secret
+# (fail-closed without it) and runs in CI only.
 py python -m pytest -p no:cacheprovider .github/test_leak_lint.py -q
-py python .github/leak_lint.py .
 # neutrality.yml and vectors.yml
 py python .github/neutrality_scan.py --self-test
 # vectors.yml
