@@ -1,3 +1,15 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/aac-mark-dark.svg">
+    <img src="docs/assets/aac-mark.svg" alt="Agent Action Capsule mark" width="80">
+  </picture>
+  &nbsp;&nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/aac-secretary-bird-dark.svg">
+    <img src="docs/assets/aac-secretary-bird.svg" alt="secretary bird" title="secretary bird" width="88">
+  </picture>
+</p>
+
 # Canonicalization Declaration for SCITT Signed Statements (CPB)
 
 A SCITT Signed Statement that carries a digest can declare exactly which
@@ -10,6 +22,36 @@ a Python library, the `cpb-check` command, and the conformance vectors.
 release and no tagged release. The PyPI package named `cpb` is an unrelated
 project; do not install it.
 
+
+<p align="center"><b>New here?</b> To record what your agent did, start with
+<a href="https://github.com/action-state-group/capsule-evidence">capsule-evidence</a>.</p>
+
+**For AI agents:** [llms.txt](https://agentactioncapsule.org/llms.txt) indexes
+the project's documentation as plain text.
+
+## Part of Agent Action Capsule
+
+Agent Action Capsule is [proposed to AAIF](https://github.com/aaif/project-proposals/issues/80)
+as one project with four verbs: **RECORD** what an agent did, **ASK** another party for exactly
+the records you need, **VERIFY** them offline without trusting the sender, and **SHOW** them to
+a person. Six repositories carry it:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/aac-six-repositories-dark.svg">
+    <img src="docs/assets/aac-six-repositories.svg" width="440" alt="Four verbs, six repositories. RECORD seals what an agent did, through a hook in its harness: capsule-evidence. ASK asks the other party for exactly the records it needs: agent-action-capsule, capsule-evidence. VERIFY checks records offline, without trusting the sender: agent-action-capsule, checkpointed-local-log, scitt-cose, scitt-payload-binding, capsule-anchor. SHOW lets a person read the same records: the viewers in capsule-evidence and scitt-cose. Highlighted: scitt-payload-binding, this repository.">
+  </picture>
+</p>
+
+| Repository | Use it when |
+|---|---|
+| [capsule-evidence](https://github.com/action-state-group/capsule-evidence) (start here) | **RECORD, ASK, SHOW.** You run an agent and want a capsule for each action it takes, sealed through a hook in its harness ([adapters for agent frameworks](https://github.com/action-state-group/capsule-evidence/tree/main/docs/adapters)), or you need to answer another party's request for records. |
+| [agent-action-capsule](https://github.com/action-state-group/agent-action-capsule) | **ASK, VERIFY.** You check capsules someone else made, ask another party for records, or implement the format yourself: verifiers in Python, TypeScript, Go and Rust, and the conformance vectors. |
+| [checkpointed-local-log](https://github.com/action-state-group/checkpointed-local-log) | **VERIFY.** Lower-level plumbing: use it directly only when you build your own log layer. An append-only log whose signed checkpoints witnesses check; capsule-evidence already uses it. |
+| [scitt-cose](https://github.com/action-state-group/scitt-cose) | **VERIFY, SHOW.** Lower-level plumbing: use it directly only when you build your own receipt layer. A transparency log's receipt that a record is included in it, in the SCITT format (RFC 9943), and a viewer for the records. |
+| [scitt-payload-binding](https://github.com/action-state-group/scitt-payload-binding) (**this repository**) | **VERIFY.** Lower-level plumbing: use it directly only when you build your own canonicalization layer. A record declares which canonicalization produced its digest, so anyone holding the content can recompute it. |
+| [capsule-anchor](https://github.com/action-state-group/capsule-anchor) | **VERIFY.** You want to run your own Transparency Service that witnesses checkpoints. Optional: anyone can run it, and using it is not required. |
+
 ## Who this is for
 
 - Authors of SCITT payload profiles who need a canonical form and a
@@ -20,10 +62,14 @@ project; do not install it.
 
 ## Install
 
+**1. Install from a clone:**
+
 ```sh
-git clone https://github.com/action-state-group/scitt-payload-binding.git
+GH=https://github.com/action-state-group
+git clone $GH/scitt-payload-binding.git
 cd scitt-payload-binding
-python3 -m venv .venv && . .venv/bin/activate
+python3 -m venv .venv
+. .venv/bin/activate
 pip install ./lib
 ```
 
@@ -34,19 +80,35 @@ import package is `cpb`, and the command is `cpb-check`.
 
 After the install above, from the repository root:
 
+**2. Run the self-test** over the conformance vectors:
+
 ```sh
 cpb-check --self-test
+# one OK line per vector, e.g.
 #   OK   01-basic.json  [conforming]
-#   ... (one OK line per vector)
-# self-test: 14/14 passed, 0 failed, 0 skipped (14 checked: conforming=3, non-conforming=11)
+# then:
+# self-test: 14/14 passed, 0 failed,
+#   0 skipped (14 checked:
+#   conforming=3, non-conforming=11)
+```
 
-echo '{"type":"payment","amount":1250}' | cpb-check -
+**3. Check two records**, one conforming and one not:
+
+```sh
+R='{"type":"payment","amount":1250}'
+echo "$R" | cpb-check -
 # -: verdict: conforming
-#   note: grammar conformance check passed (Phase 1); no artifact or digest was verified (digest processing awaits Phase 2)
+#   note: grammar conformance check
+#   passed (Phase 1); no artifact or
+#   digest was verified (digest
+#   processing awaits Phase 2)
 
-echo '{"type":"payment","amount":12.50}' | cpb-check -
+R='{"type":"payment","amount":12.50}'
+echo "$R" | cpb-check -
 # -: verdict: non-conforming
-#   [R] $["amount"]: number token '12.50' is not in integer-token form; ...
+#   [R] $["amount"]: number token
+#   '12.50' is not in integer-token
+#   form; ...
 ```
 
 `cpb-check <file.json>` checks a record in a file; `-` reads standard input;
