@@ -24,7 +24,9 @@ project; do not install it.
 
 
 <p align="center"><b>New here?</b> To record what your agent did, start with
-<a href="https://github.com/action-state-group/capsule-evidence">capsule-evidence</a>.</p>
+<a href="https://github.com/action-state-group/capsule-evidence">capsule-evidence</a>.
+To verify records, ask for records or implement the spec, start with
+<a href="https://github.com/action-state-group/agent-action-capsule">agent-action-capsule</a>.</p>
 
 **For AI agents:** [llms.txt](https://agentactioncapsule.org/llms.txt) indexes
 the project's documentation as plain text.
