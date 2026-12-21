@@ -217,3 +217,11 @@ canonicalization-algorithm registration work.
 See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md),
 [`MAINTAINERS.md`](MAINTAINERS.md), [`SECURITY.md`](SECURITY.md) and
 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+
+## License
+
+The specification is contributed under the IETF Trust's terms (BCP 78/79).
+Code, tooling and test vectors are under the Revised BSD License: see
+[`LICENSE`](LICENSE). Contributions follow the
+[Developer Certificate of Origin](CONTRIBUTING.md#developer-certificate-of-origin-dco)
+(sign off with `git commit -s`; no CLA).
