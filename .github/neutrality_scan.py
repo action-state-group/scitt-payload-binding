@@ -49,6 +49,7 @@ from pathlib import Path
 SCAN_SUFFIXES = (
     ".html", ".py", ".go", ".md", ".rst", ".txt", ".xml", ".toml", ".cfg",
     ".yml", ".yaml", ".json",
+    ".js", ".ts", ".mjs", ".css", ".sh", ".svg",
 )
 
 
@@ -1502,6 +1503,18 @@ def _deps_workflow_self_tests(errors: list[str]) -> None:
                 errors.append(f"workflow deps checker test failed for {name}")
 
 
+def _suffix_self_tests(errors: list[str]) -> None:
+    """A planted word in a file of each of these types fails the scan."""
+    pattern = re.compile("zzplantedterm")
+    with tempfile.TemporaryDirectory() as td:
+        for suffix in (".js", ".ts", ".mjs", ".css", ".sh", ".svg"):
+            planted = Path(td) / f"planted{suffix}"
+            planted.write_text("zzplantedterm\n", encoding="utf-8")
+            if len(scan(Path(td), pattern, (), reveal=False)) != 1:
+                errors.append(f"suffix test failed: a {suffix} file was not scanned")
+            planted.unlink()
+
+
 def _run_self_tests() -> None:
     """Anton two-occurrence test: span-based allow-phrase exemption.
 
@@ -1748,6 +1761,7 @@ def _run_self_tests() -> None:
             else:
                 os.environ[k] = v
 
+    _suffix_self_tests(errors)
     _deps_self_tests(errors)
     _deps_workflow_self_tests(errors)
 
