@@ -1439,6 +1439,20 @@ def _check_workflow_deps_step(workflow: Path) -> list[str]:
                  or after[count + 1].lstrip().startswith("- "))):
         return [f"workflow deps check: the step after it must be exactly {_DEPS_BOOTSTRAP!r} "
                 "and the bootstrap run: line"]
+    # The pull request's scanner is named once in the file, in that step, and the
+    # job that holds it reads no secret.
+    named = [j for j, line in enumerate(lines)
+             if _significant(line) and "pr/.github/neutrality_scan.py" in line]
+    if len(named) != 1 or not _DEPS_BOOTSTRAP_RUN_RE.match(lines[named[0]]):
+        return ["workflow deps check: the pull request's scanner must be named "
+                "exactly once, by the bootstrap run: line"]
+    jobs = [j for j, line in enumerate(lines)
+            if _significant(line) and _indent(line) == 2 and line.rstrip().endswith(":")]
+    first = max((j for j in jobs if j < run_idx), default=0)
+    last = min((j for j in jobs if j > run_idx), default=len(lines))
+    if any("secrets" in line for line in lines[first:last] if _significant(line)):
+        return ["workflow deps check: the job that runs the dependency check must "
+                "read no secret"]
     return []
 
 
@@ -1460,6 +1474,13 @@ def _deps_workflow_self_tests(errors: list[str]) -> None:
          good.replace('python base/.github/neutrality_scan.py --deps',
                       'python pr/.github/neutrality_scan.py --deps')),
         ("the probe never says run", good.replace('echo "run=true"', 'echo "run=no"')),
+        ("the pull request's scanner run a second time", good.replace(
+            "    steps:\n",
+            "    steps:\n      - run: python pr/.github/neutrality_scan.py --deps pr "
+            "--base pr/.github/neutrality-dependencies.json "
+            "--head pr/.github/neutrality-dependencies.json --permit head\n", 1)),
+        ("a secret in the dependency job", good.replace(
+            "  dependencies:\n", "  dependencies:\n    env:\n      T: ${{ secrets.T }}\n")),
     )
     with tempfile.TemporaryDirectory() as td:
         workflow = Path(td) / "neutrality.yml"
