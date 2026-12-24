@@ -1450,9 +1450,12 @@ def _check_workflow_deps_step(workflow: Path) -> list[str]:
             if _significant(line) and _indent(line) == 2 and line.rstrip().endswith(":")]
     first = max((j for j in jobs if j < run_idx), default=0)
     last = min((j for j in jobs if j > run_idx), default=len(lines))
-    if any("secrets" in line for line in lines[first:last] if _significant(line)):
-        return ["workflow deps check: the job that runs the dependency check must "
-                "read no secret"]
+    # What reaches that job: its own lines and everything above `jobs:`, whose
+    # env applies to every job.
+    top = next((j for j, line in enumerate(lines) if line.rstrip() == "jobs:"), 0)
+    if any("secrets" in line for line in lines[:top] + lines[first:last] if _significant(line)):
+        return ["workflow deps check: the job that runs the dependency check, and "
+                "the workflow-level env, must read no secret"]
     return []
 
 
@@ -1479,6 +1482,8 @@ def _deps_workflow_self_tests(errors: list[str]) -> None:
             "    steps:\n      - run: python pr/.github/neutrality_scan.py --deps pr "
             "--base pr/.github/neutrality-dependencies.json "
             "--head pr/.github/neutrality-dependencies.json --permit head\n", 1)),
+        ("a secret in the workflow-level env",
+         good.replace("\njobs:\n", "\nenv:\n  T: ${{ secrets.T }}\n\njobs:\n")),
         ("a secret in the dependency job", good.replace(
             "  dependencies:\n", "  dependencies:\n    env:\n      T: ${{ secrets.T }}\n")),
     )
