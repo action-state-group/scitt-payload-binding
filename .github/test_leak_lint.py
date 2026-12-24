@@ -705,3 +705,16 @@ def test_malformed_url_in_other_lockfiles_is_a_text_free_finding(tmp_path, name,
     assert "Traceback" not in result.stderr + result.stdout
     assert "crates.io" not in result.stdout + result.stderr
     assert "yarnpkg" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("suffix", [".css", ".svg"])
+def test_a_term_in_these_file_types_fails_then_passes(tmp_path: Path, suffix: str) -> None:
+    repo = _init_repo(tmp_path)
+    planted = repo / f"a{suffix}"
+    planted.write_text("// synthetic-buffer\n", encoding="utf-8")
+    _commit_all(repo)
+    assert _run(repo).returncode == 1
+    planted.write_text("// clean\n", encoding="utf-8")
+    _commit_all(repo)
+    green = _run(repo)
+    assert green.returncode == 0, green.stdout + green.stderr
