@@ -1391,6 +1391,14 @@ _DEPS_PROBE = (
 )
 
 
+#: The bootstrap step after it, line for line: the only check the pull request
+#: that adds the dependency check gets.
+_DEPS_BOOTSTRAP = (
+    "- name: Dependency allowlist bootstrap (base predates the check)",
+    "if: github.event_name == 'pull_request' && steps.base.outputs.run == 'false'",
+)
+
+
 def _check_workflow_deps_step(workflow: Path) -> list[str]:
     """Problems with the dependency check's step in *workflow*; empty when it
     is correct: exactly one ``run:`` line matching _DEPS_RUN_RE, and the step
@@ -1421,7 +1429,44 @@ def _check_workflow_deps_step(workflow: Path) -> list[str]:
     if tuple(before[-len(_DEPS_PROBE):]) != _DEPS_PROBE \
             or sum(1 for line in lines if line.strip() == "id: base") != 1:
         return [f"workflow deps check: the step before it must be exactly {_DEPS_PROBE!r}"]
+    # The step just after it must be the bootstrap, exactly, with nothing added.
+    after = [line for line in lines[run_idx + 1:] if _significant(line)]
+    count = len(_DEPS_BOOTSTRAP)
+    if not (len(after) > count
+            and tuple(line.strip() for line in after[:count]) == _DEPS_BOOTSTRAP
+            and _DEPS_BOOTSTRAP_RUN_RE.match(after[count])
+            and (len(after) == count + 1 or _indent(after[count + 1]) < _indent(after[count])
+                 or after[count + 1].lstrip().startswith("- "))):
+        return [f"workflow deps check: the step after it must be exactly {_DEPS_BOOTSTRAP!r} "
+                "and the bootstrap run: line"]
     return []
+
+
+def _deps_workflow_self_tests(errors: list[str]) -> None:
+    """The real workflow passes the step check, and each way of switching a
+    dependency step off is refused."""
+    errors.extend(_check_workflow_deps_step(WORKFLOW_PATH))
+    good = WORKFLOW_PATH.read_text(encoding="utf-8")
+    cut = good.index("      - name: " + _DEPS_BOOTSTRAP[0].split("name: ", 1)[1])
+    cases = (
+        ("no bootstrap", good[:cut]),
+        ("the bootstrap never runs", good.replace("run == 'false'", "run == 'never'")),
+        ("the bootstrap not run on the pull request's tree",
+         good.replace("--deps pr ", "--deps . ")),
+        ("an extra key after the bootstrap", good + "        continue-on-error: true\n"),
+        ("a pull request judged by its own list only",
+         good.replace("&& 'both' ||", "&& 'head' ||")),
+        ("the pull request's scanner",
+         good.replace('python base/.github/neutrality_scan.py --deps',
+                      'python pr/.github/neutrality_scan.py --deps')),
+        ("the probe never says run", good.replace('echo "run=true"', 'echo "run=no"')),
+    )
+    with tempfile.TemporaryDirectory() as td:
+        workflow = Path(td) / "neutrality.yml"
+        for name, text in cases:
+            workflow.write_text(text, encoding="utf-8")
+            if text == good or not _check_workflow_deps_step(workflow):
+                errors.append(f"workflow deps checker test failed for {name}")
 
 
 def _run_self_tests() -> None:
@@ -1671,7 +1716,7 @@ def _run_self_tests() -> None:
                 os.environ[k] = v
 
     _deps_self_tests(errors)
-    errors.extend(_check_workflow_deps_step(WORKFLOW_PATH))
+    _deps_workflow_self_tests(errors)
 
     if errors:
         print("NEUTRALITY SELF-TEST FAILURES:")
