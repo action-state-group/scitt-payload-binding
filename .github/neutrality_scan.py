@@ -1446,16 +1446,20 @@ def _check_workflow_deps_step(workflow: Path) -> list[str]:
     if len(named) != 1 or not _DEPS_BOOTSTRAP_RUN_RE.match(lines[named[0]]):
         return ["workflow deps check: the pull request's scanner must be named "
                 "exactly once, by the bootstrap run: line"]
-    jobs = [j for j, line in enumerate(lines)
-            if _significant(line) and _indent(line) == 2 and line.rstrip().endswith(":")]
-    first = max((j for j in jobs if j < run_idx), default=0)
-    last = min((j for j in jobs if j > run_idx), default=len(lines))
-    # What reaches that job: its own lines and everything above `jobs:`, whose
-    # env applies to every job.
-    top = next((j for j, line in enumerate(lines) if line.rstrip() == "jobs:"), 0)
-    if any("secrets" in line for line in lines[:top] + lines[first:last] if _significant(line)):
-        return ["workflow deps check: the job that runs the dependency check, and "
-                "the workflow-level env, must read no secret"]
+    # Secrets are allowed in the scan job only: not in this job, and not in any
+    # block outside the jobs (a workflow-level env reaches every job), wherever
+    # in the file it sits.
+    start = next((j for j, line in enumerate(lines)
+                  if line.split("#", 1)[0].rstrip() == "  neutrality:"), None)
+    if start is None:
+        return ["workflow deps check: cannot find the neutrality job"]
+    end = next((j for j in range(start + 1, len(lines)) if _significant(lines[j])
+                and _indent(lines[j]) <= 2), len(lines))
+    if start <= run_idx < end or any(
+            "secrets" in line for j, line in enumerate(lines)
+            if _significant(line) and not start <= j < end):
+        return ["workflow deps check: only the neutrality job may read a secret, and "
+                "the dependency check must not be in it"]
     return []
 
 
@@ -1484,6 +1488,9 @@ def _deps_workflow_self_tests(errors: list[str]) -> None:
             "--head pr/.github/neutrality-dependencies.json --permit head\n", 1)),
         ("a secret in the workflow-level env",
          good.replace("\njobs:\n", "\nenv:\n  T: ${{ secrets.T }}\n\njobs:\n")),
+        ("a secret in the env, with a comment on the jobs key",
+         good.replace("\njobs:\n", "\nenv:\n  T: ${{ secrets.T }}\n\njobs: # all\n")),
+        ("a secret in an env after the jobs", good + "env:\n  T: ${{ secrets.T }}\n"),
         ("a secret in the dependency job", good.replace(
             "  dependencies:\n", "  dependencies:\n    env:\n      T: ${{ secrets.T }}\n")),
     )
