@@ -75,6 +75,7 @@ SCAN_SUFFIXES = (
     ".md", ".rst", ".txt", ".xml",
     ".toml", ".cfg", ".yml", ".yaml", ".json",
     ".html", ".sh",
+    ".css", ".svg",
 )
 
 #: Files scanned by name whose suffix is not in SCAN_SUFFIXES.
