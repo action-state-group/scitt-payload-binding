@@ -21,6 +21,21 @@ py() { uv run --isolated --no-project --python 3.12 --with "jsonschema>=4" --wit
 py python -m pytest -p no:cacheprovider .github/test_leak_lint.py -q
 # neutrality.yml and vectors.yml
 py python .github/neutrality_scan.py --self-test
+
+# neutrality.yml dependency check, judged with this tree's own allowlist
+# (--permit head) and the merge base's list; before the list existed, its own.
+deps_list=.github/neutrality-dependencies.json
+base="$(git merge-base HEAD origin/main)"
+if git cat-file -e "$base:$deps_list" 2>/dev/null; then
+  git show "$base:$deps_list" > "$work/base-deps.json"
+elif grep -q -- '--deps' <<<"$(git show "$base:.github/neutrality_scan.py")"; then
+  echo "check.sh: $deps_list is missing at the merge base $base" >&2
+  exit 1
+else
+  cp "$deps_list" "$work/base-deps.json"
+fi
+py python .github/neutrality_scan.py --deps . \
+  --base "$work/base-deps.json" --head "$deps_list" --permit head
 # vectors.yml
 py python .github/check_vectors.py vectors/
 py python -m pytest -p no:cacheprovider .github/test_check_vectors.py -q
