@@ -21,7 +21,8 @@ is worth more to this document than any amount of internal review.
 
 `draft-mih-sokolov-scitt-payload-binding` — *Canonicalization Declaration for SCITT Signed
 Statements*, and `draft-mih-sokolov-cose-deterministic-encodings` — *Deterministic Encodings
-for COSE* (`spec/cose/`). Both are individual Internet-Drafts; the submission rule
+for COSE* (`spec/cose/`, whose files still carry the earlier name
+`draft-mih-sokolov-cose-det-encodings`). Both are individual Internet-Drafts; the submission rule
 applies to each separately.
 
 | Name | Affiliation | Contact |
