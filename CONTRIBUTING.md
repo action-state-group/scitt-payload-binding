@@ -22,11 +22,23 @@ in the IETF process, not only in GitHub issues; this repository is the editor's
 source, not the venue of record. The authoritative version of the draft is the
 one on the IETF Datatracker.
 
-## Code and conformance contributions (Revised BSD)
+## Code and conformance contributions (Revised BSD and Apache-2.0)
 
-Contributions to the reference library (`lib/`), build tooling (`spec/Makefile`,
-scripts), and test vectors (`vectors/`) are licensed under the **Revised BSD
-License** (BSD-3-Clause; see LICENSE).
+A contribution is licensed as the file it changes is. The reference library
+(`lib/`), the test vectors (`vectors/`) and the tooling are under the **Revised
+BSD License** (BSD-3-Clause; see [LICENSE](LICENSE)), except these files, which
+carry the header `SPDX-License-Identifier: Apache-2.0` and are under the
+**Apache License 2.0** (see [LICENSE-APACHE](LICENSE-APACHE)):
+
+- `Makefile`, `spec/Makefile` and `spec/cose/Makefile`;
+- the Python scripts in `.github/` and the workflows in `.github/workflows/`;
+- `vectors/generate.py` and `vectors/harness.py`;
+- the entries in `registry/entries/`, the template included;
+- `site/build.py` and `site/generate.py`;
+- `RELEASING.md`.
+
+`git grep -l "SPDX-License-Identifier: Apache-2.0"` lists the files (and this
+one, which quotes the header).
 
 ### Developer Certificate of Origin (DCO)
 

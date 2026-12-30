@@ -19,6 +19,11 @@ dev = ["pytest>=7", "setuptools>=61", "cryptography>=41"]
 [project.scripts]
 cpb-check = "cpb._cli:main"
 
+[tool.setuptools]
+# The wheel holds only BSD-3-Clause files. MANIFEST.in adds LICENSE-APACHE to
+# the source package.
+license-files = ["LICENSE"]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["cpb*"]
