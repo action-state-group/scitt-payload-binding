@@ -223,7 +223,10 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`GOVERNANCE.md`](GOVERNANCE.md),
 ## License
 
 The specification is contributed under the IETF Trust's terms (BCP 78/79).
-Code, tooling and test vectors are under the Revised BSD License: see
-[`LICENSE`](LICENSE). Contributions follow the
+Code, tooling and test vectors are under the Revised BSD License (see
+[`LICENSE`](LICENSE)), except the files with an Apache-2.0 header, which are
+under the Apache License 2.0 (see [`LICENSE-APACHE`](LICENSE-APACHE));
+[`CONTRIBUTING.md`](CONTRIBUTING.md#code-and-conformance-contributions-revised-bsd-and-apache-20)
+names them. Contributions follow the
 [Developer Certificate of Origin](CONTRIBUTING.md#developer-certificate-of-origin-dco)
 (sign off with `git commit -s`; no CLA).
