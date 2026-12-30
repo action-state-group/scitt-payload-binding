@@ -142,4 +142,6 @@ All participants are expected to follow the project
 
 The specification is contributed under the **IETF Trust's terms (BCP 78/79)**, with code components
 under the **Revised BSD License**. Reference code and tooling in this repository are licensed as
-stated in [`LICENSE`](./LICENSE).
+stated in [`CONTRIBUTING.md`](./CONTRIBUTING.md#code-and-conformance-contributions-revised-bsd-and-apache-20):
+BSD-3-Clause ([`LICENSE`](./LICENSE)), except the files with an Apache-2.0 header
+([`LICENSE-APACHE`](./LICENSE-APACHE)).
